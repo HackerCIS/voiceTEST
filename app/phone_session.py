@@ -8,6 +8,8 @@ import re
 import secrets
 from typing import Any
 
+from app.turn_config import PhoneProfile
+
 logger = logging.getLogger(__name__)
 START_TIMEOUT = 20.0
 TERMINAL_STATUSES = {"completed", "no-answer", "busy", "rejected", "canceled", "failed"}
@@ -43,7 +45,9 @@ def connection_error_message(error: Exception) -> str:
 
 
 class PhoneSession:
-    def __init__(self, agent: Any, from_number: str, to_number: str = "") -> None:
+    def __init__(self, agent: Any, from_number: str, to_number: str = "",
+                 *, profile: PhoneProfile = "adaptive_server") -> None:
+        self.profile = profile
         self.agent = agent
         self.from_number = from_number
         self.to_number = to_number
@@ -74,7 +78,12 @@ class PhoneSession:
         status = self.status
         if self.mode == "outbound" and self.call is not None and status not in {"failed", "stopped"}:
             status = self.call.status
+        # The pinned SDK uses the session instance supplied to ClawOpsAgent.
+        read_metrics = getattr(getattr(self.agent, "_session", None), "turn_metrics", None)
+        metrics = read_metrics() if self.profile == "adaptive_server" and callable(read_metrics) else None
         return {
+            "profile": self.profile,
+            "turnMetrics": metrics if isinstance(metrics, dict) else None,
             "sessionId": self.session_id,
             "mode": self.mode,
             "fromNumber": self.from_number,

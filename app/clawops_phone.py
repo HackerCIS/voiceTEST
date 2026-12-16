@@ -26,6 +26,7 @@ logger = logging.getLogger("clawops_phone")
 
 # Keep elder-care defaults aligned with app.main / .env.example
 from app.prompts.anbu_realtime import resolve_instructions
+from app.turn_config import PhoneProfile, short_silence_vad
 
 
 class ClawOpsConfigurationError(RuntimeError):
@@ -50,7 +51,7 @@ def _build_realtime(**kwargs):
     return PhoneOpenAIRealtime(**kwargs)
 
 
-def build_agent(*, mode: str = "inbound"):
+def build_agent(*, mode: str = "inbound", profile: PhoneProfile = "adaptive_server"):
     """Construct ClawOpsAgent + OpenAIRealtime from environment."""
     try:
         from clawops.agent import ClawOpsAgent
@@ -69,8 +70,11 @@ def build_agent(*, mode: str = "inbound"):
         language = _optional_env("OPENAI_REALTIME_LANGUAGE", "ko")
         model = _optional_env("OPENAI_REALTIME_MODEL", "gpt-realtime-2.1")
 
+        if profile not in ("adaptive_server", "legacy"):
+            raise ClawOpsConfigurationError("지원하지 않는 전화 턴 설정입니다.")
+        adaptive = profile == "adaptive_server"
         eagerness = "low"
-        if mode == "outbound":
+        if not adaptive and mode == "outbound":
             eagerness = _optional_env("CLAWOPS_OUTBOUND_VAD_EAGERNESS", "high").lower()
             if eagerness not in {"low", "medium", "high", "auto"}:
                 raise ClawOpsConfigurationError(
@@ -82,7 +86,9 @@ def build_agent(*, mode: str = "inbound"):
             voice=voice,
             language=language,
             model=model,
-            turn_detection={
+            adaptive=adaptive,
+            transcription_model=_optional_env("OPENAI_REALTIME_TRANSCRIPTION_MODEL", "gpt-transcribe"),
+            turn_detection=short_silence_vad() if adaptive else {
                 "type": "semantic_vad",
                 "eagerness": eagerness,
                 "create_response": True,
@@ -107,8 +113,8 @@ def build_agent(*, mode: str = "inbound"):
         ) from exc
 
 
-async def serve_inbound() -> None:
-    agent, from_number = build_agent()
+async def serve_inbound(*, profile: PhoneProfile = "adaptive_server") -> None:
+    agent, from_number = build_agent(profile=profile)
     logger.info(
         "ClawOps inbound listening on %s (Trial: call this 070 number). "
         "SIP/LiveKit not used.",
@@ -117,8 +123,8 @@ async def serve_inbound() -> None:
     await agent.serve()
 
 
-async def place_outbound(to_number: str) -> None:
-    agent, from_number = build_agent(mode="outbound")
+async def place_outbound(to_number: str, *, profile: PhoneProfile = "adaptive_server") -> None:
+    agent, from_number = build_agent(mode="outbound", profile=profile)
     logger.info("ClawOps outbound: %s -> %s", from_number, to_number)
     try:
         call = await agent.call(to_number)
@@ -133,6 +139,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="ClawOps Trial phone (ClawOpsAgent + OpenAI Realtime, no SIP).",
     )
+    parser.add_argument("--profile", choices=("adaptive_server", "legacy"), default="adaptive_server")
     parser.add_argument(
         "--to",
         dest="to_number",
@@ -170,10 +177,10 @@ def main(argv: list[str] | None = None) -> None:
                     "Outbound requested but no number given. "
                     "Pass --to or set CLAWOPS_TEST_TO_NUMBER."
                 )
-            asyncio.run(place_outbound(to_number))
+            asyncio.run(place_outbound(to_number, profile=args.profile))
             return
 
-        asyncio.run(serve_inbound())
+        asyncio.run(serve_inbound(profile=args.profile))
     except ClawOpsConfigurationError as exc:
         # Only the standalone CLI owns the process exit status.
         raise SystemExit(str(exc)) from None

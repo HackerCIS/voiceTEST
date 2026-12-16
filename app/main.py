@@ -19,7 +19,8 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from app.phone_session import PhoneSession, normalize_phone_number
-from app import livekit_phone, v4_pipeline
+from app.turn_config import PhoneProfile, short_silence_vad
+from app import livekit_phone, sohri, v4_pipeline
 from app.prompts.anbu_realtime import DEFAULT_REALTIME_INSTRUCTIONS
 from app.voice_delivery import wants_voice_delivery, with_voice_delivery
 
@@ -216,16 +217,25 @@ async def fetch_conversation_token(
     return token, conversation_id if isinstance(conversation_id, str) else None
 
 
-def build_realtime_secret_body(config: RuntimeConfig) -> dict[str, Any]:
+TurnProfile = Literal["auto", "low", "adaptive", "adaptive_low", "adaptive_high", "adaptive_server"]
+
+
+def build_realtime_secret_body(config: RuntimeConfig, profile: TurnProfile = "auto") -> dict[str, Any]:
+    # In adaptive profiles the browser
+    # decides when to interrupt playback and request the next response.
+    automatic = profile in ("auto", "low")
+    eagerness = {"low": "low", "adaptive_low": "low", "adaptive_high": "high"}.get(profile, "auto")
     audio_input: dict[str, Any] = {
         "noise_reduction": {"type": "near_field"},
         "turn_detection": {
             "type": "semantic_vad",
-            "eagerness": "auto",
-            "create_response": True,
-            "interrupt_response": True,
+            "eagerness": eagerness,
+            "create_response": automatic,
+            "interrupt_response": automatic,
         },
     }
+    if profile == "adaptive_server":
+        audio_input["turn_detection"] = short_silence_vad()
     if config.openai_realtime_transcription_model:
         transcription: dict[str, str] = {
             "model": config.openai_realtime_transcription_model,
@@ -251,12 +261,13 @@ def build_realtime_secret_body(config: RuntimeConfig) -> dict[str, Any]:
 async def fetch_openai_realtime_secret(
     client: httpx.AsyncClient,
     config: RuntimeConfig,
+    profile: TurnProfile = "auto",
 ) -> dict[str, Any]:
     try:
         response = await client.post(
             OPENAI_REALTIME_SECRET_URL,
             headers=openai_headers(config, include_safety_identifier=True),
-            json=build_realtime_secret_body(config),
+            json=build_realtime_secret_body(config, profile),
         )
         response.raise_for_status()
         payload = response.json()
@@ -340,6 +351,7 @@ app = FastAPI(
     lifespan=lifespan,
 )
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
+app.include_router(sohri.router)
 
 
 @app.get("/", include_in_schema=False)
@@ -448,6 +460,7 @@ async def health() -> dict[str, Any]:
             },
             "livekit_phone": livekit_phone.health_payload(),
             "gpt_live_phone": livekit_phone.health_payload_gpt_live(),
+            "sohri": sohri.health_payload(),
         },
     }
 
@@ -459,6 +472,7 @@ _clawops_lock = asyncio.Lock()
 
 
 class ClawOpsStartRequest(BaseModel):
+    profile: PhoneProfile = "adaptive_server"
     mode: Literal["inbound", "outbound"] = "inbound"
     to_number: str = Field(default="", alias="toNumber", max_length=40)
 
@@ -511,11 +525,11 @@ async def clawops_start(payload: ClawOpsStartRequest | None = None) -> dict[str,
         # Validate imports and construct the agent before reporting success or
         # launching a background task. Setup errors must remain HTTP errors.
         try:
-            agent, from_number = build_agent(mode=payload.mode)
+            agent, from_number = build_agent(mode=payload.mode, profile=payload.profile)
         except ClawOpsConfigurationError as exc:
             raise HTTPException(status_code=503, detail=str(exc)) from exc
 
-        _clawops_session = PhoneSession(agent, from_number, to_number)
+        _clawops_session = PhoneSession(agent, from_number, to_number, profile=payload.profile)
         _clawops_task = asyncio.create_task(
             _clawops_session.run(),
             name=f"clawops-{_clawops_session.mode}",
@@ -798,7 +812,7 @@ async def create_elevenlabs_session(
 
 
 @app.post("/api/openai/realtime-token")
-async def create_openai_realtime_token(request: Request) -> JSONResponse:
+async def create_openai_realtime_token(request: Request, profile: TurnProfile = "auto") -> JSONResponse:
     config = get_runtime_config()
     if not config.openai_api_key:
         raise HTTPException(
@@ -809,11 +823,13 @@ async def create_openai_realtime_token(request: Request) -> JSONResponse:
     secret_payload = await fetch_openai_realtime_secret(
         request.app.state.api_client,
         config,
+        profile,
     )
     session = secret_payload.get("session")
     session_id = session.get("id") if isinstance(session, dict) else None
     payload: dict[str, Any] = {
         "clientSecret": secret_payload["value"],
+        "profile": profile,
         "expiresAt": secret_payload.get("expires_at"),
         "model": config.openai_realtime_model,
         "voice": config.openai_realtime_voice,
