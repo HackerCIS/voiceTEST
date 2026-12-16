@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="dark" />
     <title>Voice Lab · 응답 레이턴시 비교</title>
-    <link rel="stylesheet" href="/static/styles.css?v=20261030-v4pair" />
+    <link rel="stylesheet" href="/static/styles.css?v=20261216-phone" />
   </head>
   <body>
     <main class="shell">
@@ -24,11 +24,12 @@
           <button class="mode-button active" data-mode="elevenlabs" aria-pressed="true" type="button"><span class="mode-number">01</span><span class="mode-name"><strong>ElevenLabs</strong><small>에이전트가 듣고, 답하고, 말합니다</small></span><span class="config-state">확인 중</span></button>
           <button class="mode-button" data-mode="openai_realtime" aria-pressed="false" type="button"><span class="mode-number">02</span><span class="mode-name"><strong>OpenAI Realtime</strong><small>음성을 바로 듣고 말로 답합니다</small></span><span class="config-state">확인 중</span></button>
           <button class="mode-button" data-mode="hybrid" aria-pressed="false" type="button"><span class="mode-number">03</span><span class="mode-name"><strong>ElevenLabs + OpenAI</strong><small>같은 에이전트, 답만 OpenAI</small></span><span class="config-state">확인 중</span></button>
-          <button class="mode-button" data-mode="clawops" aria-pressed="false" type="button"><span class="mode-number">04</span><span class="mode-name"><strong>ClawOps Phone</strong><small>070으로 받거나 거는 전화</small></span><span class="config-state">확인 중</span></button>
+          <button class="mode-button" data-mode="clawops" aria-pressed="false" type="button"><span class="mode-number">04</span><span class="mode-name"><strong>ClawOps Phone</strong><small>070 전화로 02 최적화 설정 테스트</small></span><span class="config-state">확인 중</span></button>
           <button class="mode-button" data-mode="livekit_phone" aria-pressed="false" type="button"><span class="mode-number">05</span><span class="mode-name"><strong>LiveKit Phone</strong><small>전화는 LiveKit, 상담은 gpt-realtime</small></span><span class="config-state">확인 중</span></button>
           <button class="mode-button" data-mode="gpt_live_phone" aria-pressed="false" type="button"><span class="mode-number">06</span><span class="mode-name"><strong>GPT-Live Phone</strong><small>같은 전화, 말과 생각을 나눕니다</small></span><span class="config-state">확인 중</span></button>
           <button class="mode-button" data-mode="v4_turbo" aria-pressed="false" type="button"><span class="mode-number">07</span><span class="mode-name"><strong>v4 Turbo</strong><small>듣고, 태그 답을 쓰고, Turbo로 말합니다</small></span><span class="config-state">확인 중</span></button>
           <button class="mode-button" data-mode="v4" aria-pressed="false" type="button"><span class="mode-number">08</span><span class="mode-name"><strong>v4</strong><small>07과 같고, 목소리는 v4</small></span><span class="config-state">확인 중</span></button>
+          <button class="mode-button" data-mode="sohri" aria-pressed="false" type="button"><span class="mode-number">09</span><span class="mode-name"><strong>MAGO Sohri</strong><small>한국어 시나리오로 대화합니다</small></span><span class="config-state">확인 중</span></button>
         </div>
       </section>
 
@@ -47,7 +48,13 @@
               <label for="phone-to-number">받는 분 전화번호</label>
               <input id="phone-to-number" type="tel" inputmode="tel" autocomplete="off" maxlength="40" placeholder="010-1234-5678" aria-describedby="phone-help" />
             </div>
-            <p id="phone-help" class="form-hint">수신 대기를 시작한 뒤 내 070 번호로 전화해 주세요.</p>
+            <p id="phone-help" class="form-hint">수신 대기를 시작한 뒤 내 070 번호로 전화해 주세요. 착신이 SIP로 설정된 번호는 발신 전화로 먼저 시험하세요.</p>
+            <label for="phone-profile">전화 턴 감지 방식</label>
+            <select id="phone-profile" aria-describedby="phone-profile-hint">
+              <option value="adaptive_server" selected>02 최적화 · 짧은 무음 감지</option>
+              <option value="legacy">04 기존 · 의미 감지</option>
+            </select>
+            <p id="phone-profile-hint" class="form-hint"></p>
           </fieldset>
           <fieldset id="livekit-settings" class="phone-settings" hidden>
             <legend id="livekit-legend">LiveKit SIP</legend>
@@ -66,20 +73,70 @@
             <p id="livekit-help" class="form-hint">상담 AI는 기존 LiveKit 워커가 담당합니다. 앱은 SIP/룸만 점검합니다.</p>
           </fieldset>
 
+          <div id="openai-settings" hidden>
+            <label for="openai-profile">턴 감지 방식</label>
+            <select id="openai-profile" aria-describedby="openai-hint">
+              <option value="auto">기본 · 자동</option>
+              <option value="low">기본 · 길게 기다리기</option>
+              <option value="adaptive_server" selected>맞장구 구분 · 짧은 무음 감지</option>
+              <option value="adaptive">맞장구 구분 · 자동</option>
+              <option value="adaptive_high">맞장구 구분 · 빠른 응답</option>
+              <option value="adaptive_low">맞장구 구분 · 길게 기다리기</option>
+            </select>
+            <label class="openai-check"><input type="checkbox" id="openai-quick" checked />끼어들 때 빠른 중단</label>
+            <p class="form-hint" id="openai-hint"></p>
+          </div>
+          <fieldset id="sohri-settings" hidden>
+            <legend class="sr-only">Sohri 대화 설정</legend>
+            <div class="sohri-fields">
+              <label>시나리오<select id="sohri-scenario"><option value="general_conversation">자유 대화</option></select></label>
+              <label>음색<select id="sohri-voice"><option value="">기본 음색</option></select></label>
+            </div>
+            <p id="sohri-options-status" class="form-hint" role="status"></p>
+            <details>
+              <summary>시나리오 설명과 발화 감지 설정</summary>
+              <p class="form-hint" id="sohri-description"></p>
+              <p class="form-hint">MAGO에서 감정·건강 관련 분석 이벤트를 보낼 수 있습니다. 이 앱은 분석 결과를 표시하거나 저장하지 않습니다.</p>
+              <label class="sohri-check"><input id="sohri-first" type="checkbox" checked /> AI가 먼저 인사하기</label>
+              <div class="sohri-fields">
+                <label>최소 발화(초)<input type="number" id="sohri-speech" value="0.3" min="0.1" max="1800" step="any" required /></label>
+                <label>종료 무음(초)<input type="number" id="sohri-silence" value="1.5" min="0.1" max="5" step="any" required /></label>
+                <label>최대 대기(초)<input type="number" id="sohri-timeout" value="7" min="0.1" max="1800" step="any" required /></label>
+              </div>
+            </details>
+            <label class="sohri-check"><input type="checkbox" id="sohri-compare" /> Conformer STT 자막 비교</label>
+            <p class="form-hint">선택하면 마이크 음성을 MAGO의 별도 음성 인식 서버에도 보냅니다.</p>
+          </fieldset>
           <div class="status-panel" aria-live="polite"><span id="status-dot" class="status-dot" data-state="idle"></span><div class="connection-info"><strong id="status-text">연결 대기</strong><span id="session-id">세션 없음</span></div><span id="mode-badge" class="mode-badge">IDLE</span></div>
           <div class="controls"><button id="start-button" class="primary" type="button"><span aria-hidden="true">◉</span> 대화 시작</button><button id="mute-button" type="button" disabled>마이크 끄기</button><button id="stop-button" class="danger" type="button" disabled>종료</button></div>
+          <button type="button" class="text-button" id="sohri-cancel" hidden>AI 응답 중단</button>
           <p id="error-message" class="error" role="alert" hidden></p>
-          <section class="metrics" aria-label="현재 세션 측정값"><div><span>연결 시간</span><strong id="connect-metric">—</strong></div><div><span>사용자 턴</span><strong id="turn-metric">0</strong></div><div><span>OpenAI 토큰</span><strong id="token-metric">—</strong></div></section>
+          <section class="metrics" aria-label="현재 세션 측정값"><div><span>연결 시간</span><strong id="connect-metric">—</strong></div><div><span>사용자 턴</span><strong id="turn-metric">0</strong></div><div><span id="token-label">OpenAI 토큰</span><strong id="token-metric">—</strong></div></section>
           <form id="message-form" class="message-form">
             <label for="message-input">공통 테스트 문장 <span>같은 질문으로 비교해 보세요</span></label>
             <textarea id="message-input" rows="2" placeholder="예: 오늘 저녁 메뉴를 하나 추천해 주세요." autocomplete="off">오늘 하루 기분 좋게 시작할 수 있는 짧은 인사를 해 주세요.</textarea>
             <div class="prompt-presets" aria-label="테스트 문장 선택"><button type="button" data-prompt="오늘 하루 기분 좋게 시작할 수 있는 짧은 인사를 해 주세요.">안부 인사</button><button type="button" data-prompt="오늘 저녁 메뉴를 하나 추천하고, 이유를 한 문장으로 설명해 주세요.">메뉴 추천</button><button type="button" data-prompt="하늘이 파란 이유를 한 문장으로 쉽게 설명해 주세요.">짧은 설명</button></div>
             <button id="send-button" type="submit" disabled>이 문장 보내기</button><p class="form-hint">연결 후 전송할 수 있어요. 문장은 엔진을 바꿔도 유지됩니다.</p>
           </form>
-          <section class="transcript-section" aria-labelledby="transcript-title"><div class="section-heading compact"><h3 id="transcript-title">대화 기록</h3><button id="clear-button" class="text-button" type="button">지우기</button></div><div id="transcript" class="transcript" aria-live="polite"><p class="empty-message"><span class="empty-icon" aria-hidden="true">···</span>대화를 시작하면<br />메시지가 여기에 표시됩니다.</p></div></section>
+          <section class="transcript-section" aria-labelledby="transcript-title"><div class="section-heading compact"><h3 id="transcript-title">대화 기록</h3><button id="clear-button" class="text-button" type="button">지우기</button></div><div id="transcript" class="transcript" aria-live="polite"><p class="empty-message"><span class="empty-icon" aria-hidden="true">···</span>대화를 시작하면<br />메시지가 여기에 표시됩니다.</p></div>
+            <div id="conformer-result" hidden>
+              <h3>Conformer 자막 <span id="conformer-status" role="status"></span></h3>
+              <p id="conformer-text"></p>
+            </div>
+          </section>
         </section>
 
         <div class="measurement-workspace">
+          <section id="phone-metrics" class="panel" aria-labelledby="phone-metrics-title" hidden>
+            <div class="section-heading"><h2 id="phone-metrics-title">최근 통화 측정값</h2><span class="panel-label">04 · 서버 기준</span></div>
+            <dl aria-live="polite">
+              <div><dt>최근 응답 시간</dt><dd id="phone-response">—</dd></div>
+              <div><dt>최근 중단 요청까지</dt><dd id="phone-stop">—</dd></div>
+              <div><dt>맞장구 무시</dt><dd id="phone-ignored">—</dd></div>
+              <div><dt>끼어들기 수용</dt><dd id="phone-interrupted">—</dd></div>
+            </dl>
+            <p>응답은 마지막 말소리 감지부터 OpenAI의 첫 음성 수신까지, 중단은 끼어들기 시작부터 재생 중단 요청까지 잽니다. 휴대폰에서 실제로 들리는 시점과는 차이가 있습니다.</p>
+          </section>
           <section id="live-panel" class="live-panel panel" data-phase="idle" aria-labelledby="live-title">
             <div class="section-heading"><h2 id="live-title">첫 음성 응답까지</h2><span id="live-turn" class="panel-label">READY</span></div>
             <div class="live-reading"><div><span id="live-state" class="live-state">측정 대기</span><strong id="live-value" aria-hidden="true">—</strong><p id="live-caption">대화를 시작하고 질문하면 자동으로 측정합니다</p></div><div class="latency-symbol" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
@@ -95,7 +152,7 @@
             <p class="comparison-help">중앙값은 가운데 응답 시간, P95는 측정값의 95%가 이 시간 이내라는 뜻입니다. 각 엔진을 10회 이상 측정해 보세요.</p>
           </section>
           <section class="history-panel panel" aria-labelledby="history-title">
-            <div class="section-heading"><h2 id="history-title">턴별 측정 기록</h2><label class="sr-only" for="history-mode">측정 기록 엔진 필터</label><select id="history-mode"><option value="all">모든 엔진</option><option value="elevenlabs">ElevenLabs</option><option value="openai_realtime">OpenAI Realtime</option><option value="hybrid">ElevenLabs + OpenAI</option><option value="clawops">ClawOps Phone</option><option value="livekit_phone">LiveKit Phone</option><option value="gpt_live_phone">GPT-Live Phone</option><option value="v4_turbo">v4 Turbo</option><option value="v4">v4</option></select></div>
+            <div class="section-heading"><h2 id="history-title">턴별 측정 기록</h2><label class="sr-only" for="history-mode">측정 기록 엔진 필터</label><select id="history-mode"><option value="all">모든 엔진</option><option value="elevenlabs">ElevenLabs</option><option value="openai_realtime">OpenAI Realtime</option><option value="hybrid">ElevenLabs + OpenAI</option><option value="clawops">ClawOps Phone</option><option value="livekit_phone">LiveKit Phone</option><option value="gpt_live_phone">GPT-Live Phone</option><option value="v4_turbo">v4 Turbo</option><option value="v4">v4</option><option value="sohri">MAGO Sohri</option></select></div>
             <div class="history-scroll"><table id="history-table" hidden><caption class="sr-only">선택한 입력 기준의 최근 20개 측정 기록. 중단·실패한 턴은 평균에서 제외합니다.</caption><thead><tr><th scope="col">측정 시각</th><th scope="col">엔진 / 모델</th><th scope="col">응답 지연</th></tr></thead><tbody id="history-body"></tbody></table><div id="history-empty" class="history-empty"><span class="empty-chart" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><strong>첫 번째 측정을 기다리고 있어요</strong><p>선택한 입력 기준의 측정 결과가 여기에 쌓입니다.</p></div></div>
             <div class="history-actions"><span id="history-count">0개 중 최근 0개</span><div><button id="export-measurements" class="text-button" type="button" disabled>JSON 내보내기 ↗</button><button id="reset-measurements" class="text-button" type="button" disabled>초기화</button></div></div>
             <p id="storage-note" class="storage-note"></p><div id="reset-notice" class="reset-notice" role="status" hidden>측정 기록을 비웠습니다.<button id="undo-reset" type="button" class="text-button">되돌리기</button></div>
@@ -105,12 +162,12 @@
 
       <details class="methodology"><summary>어떻게 측정하나요? <span>측정 기준과 비교 가이드</span></summary><div class="methodology-content">
         <div><h3>입력이 끝난 뒤, 음성이 시작될 때까지</h3><p>텍스트는 전송 시점, 음성은 발화 종료를 감지한 시점부터 첫 음성 시작 이벤트까지 측정합니다. 네트워크와 음성 처리 경로가 포함된 근사치이며, 실제 스피커 재생 시점이나 LLM만의 연산 시간과는 차이가 있습니다.</p></div>
-        <div><h3>서로 같은 기준끼리 비교해요</h3><p>OpenAI는 발화 종료 이벤트, ElevenLabs는 VAD 점수의 발화→침묵 전환을 사용합니다. ElevenLabs에서 종료 신호를 얻지 못하면 전사 수신 시점으로 측정하고, ‘전사 · 참고’에 따로 표시합니다. 전사 수신만으로 응답 완료를 기록하지 않습니다.</p></div>
+        <div><h3>서로 같은 기준끼리 비교해요</h3><p>OpenAI는 발화 종료 이벤트, ElevenLabs는 VAD 점수의 발화→침묵 전환을 사용합니다. Sohri와 발화 종료 신호가 없는 ElevenLabs 턴은 사용자 전사 수신부터 측정해 ‘전사 · 참고’에 표시합니다. 전사 수신만으로 응답 완료를 기록하지 않습니다.</p></div>
         <div><h3>질문과 환경을 맞춰 주세요</h3><p>공통 테스트 문장을 보내면 입력 길이를 맞추기 쉽습니다. 음성 테스트는 같은 질문과 마이크를 사용하세요. 첫 인사, 응답 전에 재개한 발화, 연결 종료, 오류와 45초 초과는 평균에서 제외합니다. 음성이 시작된 뒤의 끼어들기는 이미 측정한 지연을 유지합니다.</p></div>
         <div><h3>모델별로 누적, 언제든 다시 확인</h3><p>카드는 현재 설정된 모델의 기록을 표시합니다. 변경 전 모델은 턴별 기록과 내보내기에 남습니다. P95는 작은 표본에서 최댓값과 같을 수 있습니다. 브라우저의 최근 600개 기록을 유지하며, JSON에는 모든 입력 기준의 기록을 담습니다.</p></div>
       </div></details>
       <footer><span>VOICE LAB <span class="footer-divider">/</span> 직접 측정하는 음성 경험</span><span>음성과 대화는 선택한 엔진의 서비스로 전송됩니다.</span></footer>
     </main>
-    <script type="module" src="/static/app.js?v=20261030-vad"></script>
+    <script type="module" src="/static/app.js?v=20261216-phone"></script>
   </body>
 </html>

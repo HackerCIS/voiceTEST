@@ -43,8 +43,8 @@ def sdk(monkeypatch):
 
 
 @pytest.mark.parametrize("mode, eagerness", [("inbound", "low"), ("outbound", "high")])
-def test_phone_vad_and_prewarm_configuration(sdk, mode, eagerness):
-    clawops_phone.build_agent(mode=mode)
+def test_legacy_phone_vad_and_prewarm_configuration(sdk, mode, eagerness):
+    clawops_phone.build_agent(mode=mode, profile="legacy")
     assert sdk.OpenAIRealtime.call_args.kwargs["turn_detection"] == {
         "type": "semantic_vad", "eagerness": eagerness,
         "create_response": True, "interrupt_response": True,
@@ -54,11 +54,11 @@ def test_phone_vad_and_prewarm_configuration(sdk, mode, eagerness):
 
 def test_outbound_vad_override_and_invalid_config(sdk, monkeypatch):
     monkeypatch.setenv("CLAWOPS_OUTBOUND_VAD_EAGERNESS", "auto")
-    clawops_phone.build_agent(mode="outbound")
+    clawops_phone.build_agent(mode="outbound", profile="legacy")
     assert sdk.OpenAIRealtime.call_args.kwargs["turn_detection"]["eagerness"] == "auto"
     monkeypatch.setenv("CLAWOPS_OUTBOUND_VAD_EAGERNESS", "fast")
     with TestClient(main.app) as client:
-        response = client.post("/api/clawops/start", json={"mode": "outbound", "toNumber": "01012345678"})
+        response = client.post("/api/clawops/start", json={"mode": "outbound", "profile": "legacy", "toNumber": "01012345678"})
         assert response.status_code == 503
         assert "CLAWOPS_OUTBOUND_VAD_EAGERNESS" in response.json()["detail"]
         assert main._clawops_task is None
@@ -155,7 +155,8 @@ def test_phone_start_stop_and_restart(monkeypatch, to_number):
             assert data["toNumber"] == (to_number or None)
             assert data["sessionId"]
             assert data["active"] is True
-            build.assert_called_with(mode=mode)
+            assert data["profile"] == "adaptive_server"
+            build.assert_called_with(mode=mode, profile="adaptive_server")
             assert started.wait(timeout=2)
             task = main._clawops_task
             build_count = build.call_count
@@ -408,3 +409,47 @@ def test_phone_uses_direction_prompts(sdk, monkeypatch):
     assert "방향: inbound" in inbound_prompt
     assert "방향: outbound" in outbound_prompt
     assert inbound_prompt != outbound_prompt
+
+
+@pytest.mark.parametrize("mode", ["inbound", "outbound"])
+def test_phone_default_uses_browser_short_silence_vad(sdk, mode, monkeypatch):
+    monkeypatch.setenv("OPENAI_REALTIME_TRANSCRIPTION_MODEL", "gpt-transcribe")
+    monkeypatch.setenv("CLAWOPS_OUTBOUND_VAD_EAGERNESS", "invalid-for-legacy")
+    clawops_phone.build_agent(mode=mode)
+    options = sdk.OpenAIRealtime.call_args.kwargs
+    config = main.get_runtime_config()
+    browser = main.build_realtime_secret_body(config, "adaptive_server")["session"]
+    assert options["adaptive"] is True
+    assert options["turn_detection"] == browser["audio"]["input"]["turn_detection"]
+    assert options["transcription_model"] == "gpt-transcribe"
+    assert options["model"] == browser["model"]
+    assert options["voice"] == browser["audio"]["output"]["voice"]
+    assert sdk.ClawOpsAgent.call_args.kwargs["prewarm_enabled"] is True
+
+
+def test_phone_rejects_unknown_profile_before_starting(monkeypatch):
+    build = Mock()
+    monkeypatch.setattr(clawops_phone, "build_agent", build)
+    with TestClient(main.app) as client:
+        r = client.post("/api/clawops/start", json={"mode":"outbound", "toNumber":"01012345678", "profile":"unknown"})
+        assert r.status_code == 422
+    build.assert_not_called()
+
+
+@pytest.mark.parametrize("profile", ["legacy", "adaptive_server"])
+def test_status_restores_phone_profile_and_live_metrics(monkeypatch, profile):
+    agent, started = make_waiting_agent()
+    metrics = {"lastResponseMs": None, "lastStopMs": None, "ignored": 0, "interrupted": 0}
+    agent._session = SimpleNamespace(turn_metrics=lambda: metrics)
+    build = Mock(return_value=(agent, "07000000000"))
+    monkeypatch.setattr(clawops_phone, "build_agent", build)
+    with TestClient(main.app) as client:
+        response = client.post("/api/clawops/start", json={"profile":profile})
+        assert response.status_code == 200
+        build.assert_called_once_with(mode="inbound", profile=profile)
+        assert started.wait(timeout=2)
+        metrics.update(lastResponseMs=1940, ignored=1)
+        status = client.get("/api/clawops/status").json()
+        assert status["profile"] == profile
+        assert status["turnMetrics"] == (metrics if profile == "adaptive_server" else None)
+        agent.call.assert_not_awaited()

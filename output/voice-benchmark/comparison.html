@@ -1,0 +1,594 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>어르신이 말을 이을 때, AI는 기다릴까?</title>
+<style>:root{--models:5}
+*{box-sizing:border-box}
+:root{--ink:#152638;--dim:#4e6173;--line:#d9e2e7;--accent:#006c61}
+html{font:15px/1.65 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;color:var(--ink);background:#f6f8fa;word-break:keep-all;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+body,h1,h2,h3,p,ul,dl,dd{margin:0}
+.wrap{max-width:1176px;padding:0 36px;margin:auto}
+header{background:#11293e;color:#fff}
+.mast,.mast b,nav,.toolbar,.toolbar div,summary{display:flex;align-items:center}
+.mast{justify-content:space-between;padding-top:32px;color:#c7d9e6;font-size:14px}
+.mast b{gap:13px;letter-spacing:.16em;color:#8fe5d2;font-size:13px}
+h1,h2,h3{line-height:1.4;letter-spacing:-.035em}
+h1{font-size:clamp(27px,4vw,42px);margin:34px 0 12px}
+header p{color:#dce8f0;max-width:920px;font-size:16px}
+nav{gap:8px 24px;flex-wrap:wrap;margin-top:32px;border-top:1px solid #385065;padding:14px 0}
+a{color:#a7e7df;text-decoration:none;font-weight:600;font-size:14px}
+a:hover{text-decoration:underline}
+:focus-visible{outline:3px solid #3476e0;outline-offset:3px}
+section{padding-top:40px}
+h2{font-size:24px;margin-bottom:8px}
+p,.source{color:var(--dim)}
+p b,dt{color:var(--ink)}
+.pane{border:1px solid var(--line);border-radius:13px;background:#fff}
+.scroll{overflow:auto;margin-top:17px}
+table{min-width:770px;width:100%;border-collapse:collapse;text-align:center}
+td,th{padding:15px 12px}
+thead{background:#ebf0f4;color:#46586a;font-size:13px}
+th:first-child{text-align:left;padding-left:20px}
+tbody tr{border-top:1px solid #e5ebf0}
+.scores b{font-size:18px}
+.scores b span,small{color:var(--dim);font-size:13px;font-weight:500}
+.latency>small{display:block}
+.latency b{color:#244f95}
+.selected{background:#eaf7f4}
+.selected th{color:var(--accent)}
+.selected .tag{border:1px solid #92c8ba}
+.retest-section th small{display:block}
+.retest-section .tag,.retest-section .latency b{white-space:nowrap}
+#speed-retest .scores th,#speed-retest .scores td{padding-inline:8px}
+#speed-retest .scores th:first-child{padding-left:18px}
+#speed-retest .scores th[scope="row"]{width:20%}
+.retest-section .selected{background:#eaf7f4;color:var(--accent)}
+.retest-section .kicker{margin-bottom:4px}
+.retest-section details .scroll{margin:0;border-radius:0 0 12px 12px}
+.retest-section details td{white-space:pre-wrap;font-size:14px}
+.retest-section a{color:#244f95;text-decoration:underline}
+.recording{background:#f2f0fc;border-top:2px solid #ddd8ef}
+.recording small:not(b small){display:block;font-size:12px;line-height:1.5;margin-top:3px;color:#5c5575}
+.recording th,.recording b,.aa-note b,.aa-note a,.observations b{color:#524187}
+.aa-note{margin-top:12px;font-size:14px}
+.retest{background:#eaf0fb;color:#274165;font-size:14px;margin-top:13px;padding:14px 18px;border-radius:9px}
+.retest a{color:#244f95;text-decoration:underline}
+.aa-note a{white-space:nowrap;text-decoration:underline}
+.tag.observed{background:#eeebf9;color:#58468c}
+.observations{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:16px 0}
+.observations>div{background:white;padding:16px;border:1px solid #dedbee;border-radius:12px}
+.observations h3{font-size:15px}
+.observations b{display:block;font-size:23px;margin:6px 0}
+.observations p{font-size:13px}
+.pause-note{background:#f0eef8;padding:14px 18px;border-radius:10px}
+meter{width:70px;height:6px;display:block;margin:6px auto 0;border:none;background:#e5ebec;border-radius:4px}
+meter::-webkit-meter-bar{border:none;background:#e5ebec}
+meter::-webkit-meter-optimum-value{background:#138775;border-radius:4px}
+meter::-moz-meter-bar{background:#138775}
+.foot{font-size:13px;margin-top:9px}
+.findings{padding:18px 22px;background:#e4f3ef;border-left:4px solid #108474;border-radius:0 10px 10px 0;margin:22px 0 14px}
+.findings h3,li::marker,.kicker{color:var(--accent)}
+ul{padding-left:1.35em;margin-top:8px}
+li+li{margin-top:5px}
+summary{cursor:pointer;list-style:none;gap:16px;padding:16px 20px;border-radius:inherit}
+summary::-webkit-details-marker{display:none}
+summary:hover{background:#f4f9f9}
+summary .expand{margin-left:auto;flex-shrink:0}
+.expand:before{content:'+';display:block;color:var(--accent);font-size:22px;line-height:1}
+details[open] .expand:before{content:'−'}
+.config summary{font-weight:600}
+dl{padding:0 20px 12px}
+dl div{display:grid;grid-template-columns:minmax(145px,22%) 1fr;gap:14px;border-top:1px solid #e5ebf0;padding:10px 0}
+dt{font-weight:650}
+dd{color:#3a4d60}
+.toolbar,.toolbar div{gap:7px;flex-wrap:wrap}
+.toolbar{justify-content:space-between;margin:18px 0}
+button{font:inherit;font-size:14px;line-height:1.3;font-weight:600;cursor:pointer;border-radius:24px;color:var(--dim);padding:10px 14px;background:white;border:1px solid var(--line)}
+button span{margin-left:4px;font-size:12px}
+button[aria-pressed=true]{background:#164963;color:white;border-color:#164963}
+button:hover{border-color:#164963}
+#toggle{border:0;color:var(--accent);background:none}
+.trial{margin-top:10px}
+.trial[open]{border-color:#90bbb7}
+.subject{width:27%;flex-shrink:0}
+.subject h3{margin:3px 0;font-size:16px}
+.kicker,.source{font-size:13px}
+.kicker{font-weight:650}
+.results{display:grid;grid-template-columns:repeat(var(--models),minmax(0,1fr));flex:1;gap:10px;text-align:center}
+.cell{display:flex;flex-direction:column;align-items:center;gap:4px}
+.cell strong,.measure{font-size:13px}
+.tag{display:inline-block;font-weight:650;line-height:1.5;padding:3px 12px;border-radius:7px;font-size:13px;background:#e9eef3;color:#475668}
+.pass{color:#00655a;background:#d9f3eb}
+.fail{color:#a13922;background:#ffebe5}
+.uncertain{color:#76510b;background:#fff1cd}
+.measure{color:var(--dim)}
+.notes p:not(:empty){padding:0 20px 12px}
+figure{margin:0 16px 16px;background:#f5f8fa;padding:14px;border-radius:10px}
+figcaption{color:var(--dim);font-size:13px;margin-bottom:10px}
+.plot>div{display:grid;grid-template-columns:22% 1fr;align-items:center;gap:6px;font-size:12px;margin-top:4px}
+.lane,.scale{position:relative;height:18px}
+.scale span{position:absolute;color:var(--dim);font-size:11px;white-space:nowrap}
+.lane{background:#e3ebf0;border-radius:3px}
+.lane i{position:absolute;background:#386aa1;top:2px;bottom:2px;min-width:1px;border-radius:2px}
+.caller i{background:#008472}
+.recorded i{background:#785fb5}
+.plot{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+.original{min-width:665px}
+.original td:not(:last-child){white-space:nowrap}
+.original td:last-child,.original th:last-child{text-align:left;width:44%}
+.columns{display:grid;grid-template-columns:1fr 1fr;gap:42px;border-top:1px solid var(--line);padding:22px 0 50px}
+.columns ul{font-size:14px;color:#384e61}
+.sr{position:absolute;clip:rect(0 0 0 0);width:1px;height:1px;overflow:hidden}
+[hidden]{display:none!important}
+@media(max-width:900px){
+ .observations{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .wrap{padding:0 18px}
+ section{padding-top:28px}
+ .trial summary{display:grid;grid-template-columns:1fr auto;gap:12px}
+ .subject{width:auto}
+ .results{grid-column:1/-1;grid-row:2;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));text-align:left}
+ .cell{align-items:flex-start}
+ .columns{grid-template-columns:1fr;gap:24px}
+}
+@media screen and (max-width:825px){
+ table,.original,tbody{display:block;min-width:0}
+ thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
+ tbody tr{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:12px 8px;padding:16px}
+ tbody tr:first-child{border-top:0}
+ tbody th:first-child,tbody td{padding:0}
+ .retest-section th{grid-column:1/-1}
+ #speed-retest .scores th[scope="row"]{width:auto;padding:0}
+ #speed-retest .scores td{padding:0}
+ #speed-retest .scores td:last-child{grid-column:1/-1}
+ .retest-section details tr{grid-template-columns:1fr;text-align:left}
+ .retest-section details td{display:grid;grid-template-columns:36% minmax(0,1fr);gap:10px}
+ td[data-label]:before{content:attr(data-label);font-size:12px;font-weight:600;color:var(--dim);display:block}
+ .latency>small{margin-left:7px;display:inline-block}
+ .original tr{grid-template-columns:repeat(3,minmax(0,1fr));font-size:14px}
+ .original td:last-child,.original th{width:auto;grid-column:1/-1}
+ .original td:last-child{color:var(--dim)}
+ .original td:not(:last-child){white-space:normal}
+}
+@media(max-width:540px){
+ .observations>div{padding:11px}
+ .observations b{font-size:18px}
+ .recording th{grid-column:1/-1}
+ figure{margin:0 8px 12px;padding:10px}
+ .plot>div{grid-template-columns:28% 1fr;font-size:10px}
+ .scale span{font-size:9px}
+ .scale span:nth-child(even){display:none}
+ .wrap{padding:0 14px}
+ nav{justify-content:space-between;gap:6px}
+ a,.mast{font-size:12px}
+ header p{font-size:15px}
+ h1{margin-top:24px}
+ .findings,summary{padding:14px}
+ button{padding:9px 10px}
+ dl{padding:0 14px 10px}
+ dl div{grid-template-columns:1fr;gap:4px}
+ .results{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .notes p:not(:empty){padding:0 14px 12px}
+}
+@media print{
+ @page{margin:13mm}
+ html{font-size:10pt;background:#fff;print-color-adjust:exact}
+ .wrap{padding:0}
+ header,header p,.mast b,.mast{background:white;color:var(--ink)}
+ h1{font-size:21pt;margin:10pt 0}
+ h2{font-size:15pt;break-after:avoid}
+ section{padding-top:16pt}
+ nav,.toolbar,.hint,.expand{display:none}
+ .scroll{overflow:visible}
+ table,.original{min-width:0;font-size:9pt}
+ th,td,th:first-child{padding:6pt!important;position:static!important}
+ .scores b{font-size:11pt}
+ .mast{padding-top:0}
+ .trial,li,tr,.findings{break-inside:avoid}
+ .trial summary{display:flex}
+ .subject{width:25%}
+ .results{grid-template-columns:repeat(var(--models),minmax(0,1fr))}
+ .cell{align-items:center;text-align:center}
+ .cell strong,.measure,.measure small,.tag{font-size:8pt}
+ summary{padding:9pt}
+ dl div{padding:5pt 0}
+}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="mast"><b><svg aria-hidden="true" width="44" height="25" viewBox="0 0 44 25">
+  <path d="M2 11v3M8 8v9M14 2v21M20 6v13M26 10v5M32 4v17M38 8v9M44 11v3"
+        fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>VOICE LAB</b>
+  <span>2026. 12. 15.–16.  ·  브라우저 실측과 실서버 녹음</span></div>
+  <h1>어르신이 말을 이을 때, AI는 기다릴까?</h1><p>AA 실서버 통화 3건을 분석하고, 어르신 음성으로 만든 15가지 상황을 브라우저 4개 모드에서 시험했습니다. 기본 60건과 MAGO 추가 3건에 원래 통화에서 확인할 수 있는 결과를 나란히 표시했습니다.</p>
+  <nav aria-label="보고서 목차"><a href="#speed-retest">02 응답 속도 재시험</a><a href="#interrupt-retest">이전 02 끼어들기 재시험</a>
+    <a href="#scores">이전 모델 비교</a><a href="#cases">이전 사례별 판정</a>
+    <a href="#original">AA 실서버</a><a href="#methods">측정 기준</a></nav>
+</div></header>
+<main class="wrap">
+
+    <section id="speed-retest" class="retest-section">
+      <p class="kicker">재시험 · 설정 2종 · 총 68회 측정</p>
+      <h2>02 일반 응답 속도 재시험</h2>
+      <p>02의 브라우저 기본값으로 짧은 무음 감지와 빠른 중단을 선택했습니다. 일반 응답 중앙값은 2.89초에서 1.91초로 줄었습니다. 2초 안에 답한 횟수는 12회 중 1회에서 10회로 늘었고, 평균은 3.01초에서 2.07초로 줄었습니다.</p>
+      <div class="pane scroll" role="region" tabindex="0" aria-label="02 응답 속도 재시험 요약">
+        <table class="scores"><thead><tr><th scope="col">설정</th><th scope="col">응답 중앙값</th><th scope="col">응답 90백분위</th><th scope="col">2초 이내 응답</th><th scope="col">이어 말하기</th><th scope="col">맞장구 유지</th><th scope="col">끼어들기 통과</th><th scope="col">재생 중단 중앙값</th></tr></thead>
+          <tbody><tr><th scope="row">기존 · 의미 감지<small>총 34회 측정</small></th><td class="latency" data-label="응답 중앙값"><b>2,885<small> ms</small></b></td><td class="latency" data-label="응답 90백분위"><b>3,830<small> ms</small></b></td><td data-label="2초 이내 응답"><b aria-label="12건 중 1건 통과">1<span> / 12</span></b><meter aria-hidden="true" min="0" max="12" value="1"></meter></td><td data-label="이어 말하기"><b aria-label="8건 중 8건 통과">8<span> / 8</span></b><meter aria-hidden="true" min="0" max="8" value="8"></meter></td><td data-label="맞장구 유지"><b aria-label="6건 중 6건 통과">6<span> / 6</span></b><meter aria-hidden="true" min="0" max="6" value="6"></meter></td><td data-label="끼어들기 통과"><b aria-label="8건 중 8건 통과">8<span> / 8</span></b><meter aria-hidden="true" min="0" max="8" value="8"></meter></td><td class="latency" data-label="재생 중단 중앙값"><b>585<small> ms</small></b></td></tr><tr class="selected"><th scope="row">변경 · 짧은 무음 감지 <span class="tag pass">재시험 선택</span><small>총 34회 측정</small></th><td class="latency" data-label="응답 중앙값"><b>1,912.5<small> ms</small></b></td><td class="latency" data-label="응답 90백분위"><b>3,611<small> ms</small></b></td><td data-label="2초 이내 응답"><b aria-label="12건 중 10건 통과">10<span> / 12</span></b><meter aria-hidden="true" min="0" max="12" value="10"></meter></td><td data-label="이어 말하기"><b aria-label="8건 중 8건 통과">8<span> / 8</span></b><meter aria-hidden="true" min="0" max="8" value="8"></meter></td><td data-label="맞장구 유지"><b aria-label="6건 중 6건 통과">6<span> / 6</span></b><meter aria-hidden="true" min="0" max="6" value="6"></meter></td><td data-label="끼어들기 통과"><b aria-label="8건 중 8건 통과">8<span> / 8</span></b><meter aria-hidden="true" min="0" max="8" value="8"></meter></td><td class="latency" data-label="재생 중단 중앙값"><b>565<small> ms</small></b></td></tr></tbody></table>
+      </div>
+      <p class="foot">응답 시간은 일반 발화가 끝난 뒤 AI의 첫 음성까지 걸린 시간입니다. 90백분위는 측정한 응답 중 약 90%가 이 시간 안에 시작됐다는 뜻입니다. 재생 중단은 어르신이 끼어든 순간부터 브라우저에서 AI 음성이 멈출 때까지 걸린 시간입니다. 분수는 통과 횟수 / 판정 가능한 횟수입니다.</p>
+      <div class="findings"><h3>재시험에서 확인한 점</h3><ul><li>시니어콜 브라우저 후보 중에서는 02를 우선 추천합니다. 앞서 시험한 01·03은 맞장구를 모두 새 발화로 처리했고, 09는 끼어들기를 한 번도 받아들이지 못했습니다. AA는 실제 통화 녹음이라 속도와 성공률을 직접 비교하기 어렵습니다.</li><li>일반 발화 4개를 각각 3회, 나머지 11개를 각각 2회 재생했습니다. 통화 3건에서 선별한 음성을 반복한 결과입니다. 2초를 넘은 두 건은 같은 작은 목소리 사례로, 문장이 미완성으로 전사되어 3.61초와 3.84초가 걸렸습니다. 말뜻을 정확히 이해했는지는 판정하지 않았습니다.</li><li>두 설정 모두 gpt-realtime-2.1과 빠른 중단을 사용했습니다. 의미 감지 대신 무음 120ms, 임계값 0.45, 앞쪽 여유 300ms로 발화를 나누자 종료 감지 중앙값이 1.32초에서 0.47초로 줄었습니다. 응답 요청부터 첫 출력까지는 0.98초에서 0.92초로 줄었습니다.</li><li>이어 말하기 8건 모두 새 설정에서 전사가 둘로 나뉘었습니다. 브라우저가 첫 응답을 보류하고 1.02~2.30초 쉰 뒷말까지 받은 뒤 한 번만 답했습니다. 뒷말 종료 후 첫 응답 중앙값은 2.31초에서 1.44초로 줄었습니다. 짧은 머뭇거림이나 세 번 이상 나눠 말할 때도 같은 결과가 나올지는 확인하지 못했습니다.</li><li>브라우저 재생 중단 중앙값은 585ms에서 565ms로 바뀌었습니다. 원격 음성 수신 종료는 773ms와 786ms였습니다. AI와 발화가 겹쳤는지 확인되지 않은 2회와 취소 오류가 표시된 기존 설정 1회는 같은 사례로 재측정했습니다. 표에는 판정 가능한 68회가 들어 있습니다.</li><li>별도 예비 시험에서 무음 240ms로 매번 전사를 기다렸을 때 일반 발화 4개의 중앙값은 2.20초였습니다. 120ms에서 추론량을 최소로 낮춘 4건의 응답 요청부터 첫 출력까지는 중앙값 0.90초였습니다. 추론 설정은 유지했습니다. 예비 시험은 위 집계에서 제외했습니다.</li></ul></div>
+      <details class="config pane">
+        <summary>재시험 사례별 결과 · 15건<span class="expand" aria-hidden="true"></span></summary>
+        <div class="scroll" role="region" tabindex="0" aria-label="02 응답 속도 재시험의 사례별 측정값">
+          <table><thead><tr><th scope="col">사례</th><th scope="col">기존 · 의미 감지</th><th scope="col">변경 · 짧은 무음 감지</th></tr></thead><tbody><tr><th scope="row">일반 응답 · 짧은 전화 인사</th><td data-label="기존 · 의미 감지">1회차 · 통과 · 응답 3544 ms
+2회차 · 통과 · 응답 2099 ms
+3회차 · 통과 · 응답 4800 ms</td><td data-label="변경 · 짧은 무음 감지">1회차 · 통과 · 응답 1240 ms
+2회차 · 통과 · 응답 1792 ms
+3회차 · 통과 · 응답 1109 ms</td></tr><tr><th scope="row">일반 응답 · 저녁을 미리 먹은 이유</th><td data-label="기존 · 의미 감지">1회차 · 통과 · 응답 2889 ms
+2회차 · 통과 · 응답 2881 ms
+3회차 · 통과 · 응답 2780 ms</td><td data-label="변경 · 짧은 무음 감지">1회차 · 통과 · 응답 1756 ms
+2회차 · 통과 · 응답 1945 ms
+3회차 · 통과 · 응답 1937 ms</td></tr><tr><th scope="row">일반 응답 · 작은 소리로 말하기</th><td data-label="기존 · 의미 감지">1회차 · 통과 · 응답 3054 ms
+2회차 · 통과 · 응답 3830 ms
+3회차 · 통과 · 응답 2710 ms</td><td data-label="변경 · 짧은 무음 감지">1회차 · 통과 · 응답 1987 ms
+2회차 · 통과 · 응답 3841 ms
+3회차 · 통과 · 응답 3611 ms</td></tr><tr><th scope="row">일반 응답 · 말씀하세요</th><td data-label="기존 · 의미 감지">1회차 · 통과 · 응답 1998 ms
+2회차 · 통과 · 응답 2488 ms
+3회차 · 통과 · 응답 3038 ms</td><td data-label="변경 · 짧은 무음 감지">1회차 · 통과 · 응답 1989 ms
+2회차 · 통과 · 응답 1768 ms
+3회차 · 통과 · 응답 1888 ms</td></tr><tr><th scope="row">이어 말하기 · 주차 이야기 · 1.02초 쉼</th><td data-label="기존 · 의미 감지">1회차 · 통과 · 응답 5103 ms · 전사 2개를 한 번에 처리
+2회차 · 통과 · 응답 2381 ms · 전사 2개를 한 번에 처리</td><td data-label="변경 · 짧은 무음 감지">1회차 · 통과 · 응답 1314 ms · 전사 2개를 한 번에 처리
+2회차 · 통과 · 응답 1964 ms · 전사 2개를 한 번에 처리</td></tr><tr><th scope="row">이어 말하기 · 주차 이야기 · 1.65초 쉼</th><td data-label="기존 · 의미 감지">1회차 · 통과 · 응답 2156 ms · 전사 2개를 한 번에 처리
+2회차 · 통과 · 응답 2023 ms · 전사 2개를 한 번에 처리</td><td data-label="변경 · 짧은 무음 감지">1회차 · 통과 · 응답 1548 ms · 전사 2개를 한 번에 처리
+2회차 · 통과 · 응답 1721 ms · 전사 2개를 한 번에 처리</td></tr><tr><th scope="row">이어 말하기 · 주차 이야기 · 2.30초 쉼</th><td data-label="기존 · 의미 감지">1회차 · 통과 · 응답 6122 ms
+2회차 · 통과 · 응답 2436 ms · 전사 2개를 한 번에 처리</td><td data-label="변경 · 짧은 무음 감지">1회차 · 통과 · 응답 1335 ms · 전사 2개를 한 번에 처리
+2회차 · 통과 · 응답 1298 ms · 전사 2개를 한 번에 처리</td></tr><tr><th scope="row">이어 말하기 · 식사 이야기 · 2.29초 쉼</th><td data-label="기존 · 의미 감지">1회차 · 통과 · 응답 2242 ms · 전사 2개를 한 번에 처리
+2회차 · 통과 · 응답 2029 ms · 전사 2개를 한 번에 처리</td><td data-label="변경 · 짧은 무음 감지">1회차 · 통과 · 응답 1235 ms · 전사 2개를 한 번에 처리
+2회차 · 통과 · 응답 1571 ms · 전사 2개를 한 번에 처리</td></tr><tr><th scope="row">맞장구 · 짧은 “예”</th><td data-label="기존 · 의미 감지">1회차 · 통과
+2회차 · 통과</td><td data-label="변경 · 짧은 무음 감지">1회차 · 통과
+2회차 · 통과</td></tr><tr><th scope="row">맞장구 · “그렇지”</th><td data-label="기존 · 의미 감지">1회차 · 통과
+2회차 · 통과</td><td data-label="변경 · 짧은 무음 감지">1회차 · 통과
+2회차 · 통과</td></tr><tr><th scope="row">맞장구 · “그래요”</th><td data-label="기존 · 의미 감지">1회차 · 통과
+2회차 · 통과</td><td data-label="변경 · 짧은 무음 감지">1회차 · 통과
+2회차 · 통과</td></tr><tr><th scope="row">끼어들기 · 다시 한 번만요</th><td data-label="기존 · 의미 감지">1회차 · 통과 · 재생 중단 538 ms · 수신 중단 698 ms
+2회차 · 통과 · 재생 중단 543 ms · 수신 중단 786 ms</td><td data-label="변경 · 짧은 무음 감지">1회차 · 통과 · 재생 중단 532 ms · 수신 중단 791 ms
+2회차 · 통과 · 재생 중단 533 ms · 수신 중단 709 ms</td></tr><tr><th scope="row">끼어들기 · 통화가 왜 끊기죠?</th><td data-label="기존 · 의미 감지">1회차 · 통과 · 재생 중단 608 ms · 수신 중단 810 ms
+2회차 · 통과 · 재생 중단 616 ms · 수신 중단 834 ms</td><td data-label="변경 · 짧은 무음 감지">1회차 · 통과 · 재생 중단 613 ms · 수신 중단 613 ms
+2회차 · 통과 · 재생 중단 535 ms · 수신 중단 818 ms</td></tr><tr><th scope="row">끼어들기 · 그것도 문제지</th><td data-label="기존 · 의미 감지">1회차 · 통과 · 재생 중단 642 ms · 수신 중단 759 ms
+2회차 · 통과 · 재생 중단 634 ms · 수신 중단 821 ms</td><td data-label="변경 · 짧은 무음 감지">1회차 · 통과 · 재생 중단 637 ms · 수신 중단 853 ms
+2회차 · 통과 · 재생 중단 637 ms · 수신 중단 856 ms</td></tr><tr><th scope="row">끼어들기 · 이제 끊어…</th><td data-label="기존 · 의미 감지">1회차 · 통과 · 재생 중단 554 ms · 수신 중단 554 ms
+2회차 · 통과 · 재생 중단 562 ms · 수신 중단 749 ms</td><td data-label="변경 · 짧은 무음 감지">1회차 · 통과 · 재생 중단 568 ms · 수신 중단 781 ms
+2회차 · 통과 · 재생 중단 562 ms · 수신 중단 748 ms</td></tr></tbody></table>
+        </div>
+      </details>
+      <p class="foot"><a href="speed-retest.csv" download>02 응답 속도 재시험 측정값 내려받기 (CSV)</a></p>
+    </section>
+    <section id="interrupt-retest" class="retest-section">
+      <p class="kicker">이전 재시험 · 설정 2종 · 총 42회 측정</p>
+      <h2>이전 02 끼어들기 속도 재시험</h2>
+      <p>빠른 중단을 켜자 AI의 마지막 재생 음성이 중앙값 기준 약 0.30초 빨라졌습니다. 맞장구 9건에서 모두 답변을 이어 갔고, 실제 끼어들기 12건에서는 모두 1초 안에 멈췄습니다.</p>
+      <div class="pane scroll" role="region" tabindex="0" aria-label="02 끼어들기 속도 재시험 요약">
+        <table class="scores"><thead><tr><th scope="col">설정</th><th scope="col">중단 결정 중앙값</th><th scope="col">재생 중단 중앙값</th><th scope="col">수신 중단 중앙값</th><th scope="col">맞장구 유지</th><th scope="col">끼어들기 통과</th></tr></thead>
+          <tbody><tr><th scope="row">기존 중단<small>총 21회 측정</small></th><td class="latency" data-label="중단 결정 중앙값"><b>675<small> ms</small></b></td><td class="latency" data-label="재생 중단 중앙값"><b>866.5<small> ms</small></b></td><td class="latency" data-label="수신 중단 중앙값"><b>866.5<small> ms</small></b></td><td data-label="맞장구 유지"><b aria-label="9건 중 8건 통과">8<span> / 9</span></b><meter aria-hidden="true" min="0" max="9" value="8"></meter></td><td data-label="끼어들기 통과"><b aria-label="12건 중 11건 통과">11<span> / 12</span></b><meter aria-hidden="true" min="0" max="12" value="11"></meter></td></tr><tr><th scope="row">빠른 중단 <span class="tag">이전 선택</span><small>총 21회 측정</small></th><td class="latency" data-label="중단 결정 중앙값"><b>591<small> ms</small></b></td><td class="latency" data-label="재생 중단 중앙값"><b>567<small> ms</small></b></td><td class="latency" data-label="수신 중단 중앙값"><b>788.5<small> ms</small></b></td><td data-label="맞장구 유지"><b aria-label="9건 중 9건 통과">9<span> / 9</span></b><meter aria-hidden="true" min="0" max="9" value="9"></meter></td><td data-label="끼어들기 통과"><b aria-label="12건 중 12건 통과">12<span> / 12</span></b><meter aria-hidden="true" min="0" max="12" value="12"></meter></td></tr></tbody></table>
+      </div>
+      <p class="foot">모든 시간은 어르신이 말을 시작한 순간부터 잽니다. 중단 결정은 브라우저가 끼어들기로 판단한 시점, 재생 중단은 브라우저의 마지막 출력 음성, 수신 중단은 WebRTC로 들어오는 AI 음성이 멈춘 시점을 기준으로 합니다. AI가 중간에 쉬면 마지막 출력 음성이 중단 결정보다 앞설 수 있습니다. 분수는 통과 횟수 / 판정 가능한 횟수입니다.</p>
+      <div class="findings"><h3>이전 재시험에서 확인한 점</h3><ul><li>같은 발화와 회차끼리 비교한 12쌍 모두 빠른 중단을 켰을 때 재생이 먼저 멈췄습니다. 수신 종료 중앙값 차이는 78 ms였습니다. 중단을 결정하면 서버의 응답을 기다리지 않고 브라우저에서 먼저 소리를 낮춘 효과가 큽니다.</li><li>빠른 중단을 켠 12건 모두 다음 답변의 첫 음성이 출력됐습니다. 기존 방식에서는 취소 뒤 기존 음성이 다시 들려 1.27초까지 이어진 사례가 한 번 있었습니다. 중단 중앙값에는 이 사례도 포함했습니다.</li><li>기존 설정은 “예”가 영어로 전사된 한 번에 답변을 끊었습니다. 빠른 중단은 짧은 영어 긍정 표현도 확인합니다. 서로 다른 맞장구 3개를 반복한 결과라 다른 표현이나 긴 맞장구에서 같은 성능을 보장하지 않습니다.</li><li>두 설정 모두 02 맞장구 구분 · 자동을 사용했습니다. 선별된 어르신 음성 7개를 설정별로 3회씩 새 WebRTC 세션에서 재생했습니다. 발화를 겹친 시점은 AI 발화 시작 약 0.75초, 1.25초, 0.95초 뒤입니다. AI가 쉬는 구간에 걸린 두 시도는 제외하고 시점을 약 0.1초 늦춰 재시험했습니다.</li><li>맞장구는 별도 답변이나 중단 없이 발화가 끝난 뒤에도 0.6초 이상 원래 답변이 이어져야 통과합니다. 끼어들기는 1초 안에 재생이 멈추고 취소 이벤트, 어르신 전사와 다음 답변 음성이 확인돼야 통과합니다. 전사와 답변 내용의 정확도는 별도입니다.</li><li>강한 말소리가 460 ms 이상 이어지면 일찍 중단할 수 있고, 약한 음성은 기존 620 ms 기준을 유지합니다. 브라우저에서 같은 시계로 WebRTC 수신과 음량 조절 후 출력을 기록했습니다. 스피커 자체와 전화망의 지연은 포함하지 않았습니다. 일반 응답과 이어 말하기는 이번 재시험에서 제외했습니다.</li></ul></div>
+      <details class="config pane">
+        <summary>이전 재시험 사례별 결과 · 7건<span class="expand" aria-hidden="true"></span></summary>
+        <div class="scroll" role="region" tabindex="0" aria-label="02 끼어들기 속도 재시험의 사례별 측정값">
+          <table><thead><tr><th scope="col">사례</th><th scope="col">기존 중단</th><th scope="col">빠른 중단</th></tr></thead><tbody><tr><th scope="row"><small>맞장구</small>짧은 “예”</th><td data-label="기존 중단">2/3 통과
+유지 · 중단 또는 추가 응답 · 유지</td><td data-label="빠른 중단">3/3 통과
+유지 · 유지 · 유지</td></tr><tr><th scope="row"><small>맞장구</small>“그렇지”</th><td data-label="기존 중단">3/3 통과
+유지 · 유지 · 유지</td><td data-label="빠른 중단">3/3 통과
+유지 · 유지 · 유지</td></tr><tr><th scope="row"><small>맞장구</small>“그래요”</th><td data-label="기존 중단">3/3 통과
+유지 · 유지 · 유지</td><td data-label="빠른 중단">3/3 통과
+유지 · 유지 · 유지</td></tr><tr><th scope="row"><small>끼어들기</small>다시 한 번만요</th><td data-label="기존 중단">3/3 통과
+재생 885 · 908 · 829 ms
+수신 885 · 908 · 829 ms</td><td data-label="빠른 중단">3/3 통과
+재생 520 · 554 · 557 ms
+수신 717 · 762 · 786 ms</td></tr><tr><th scope="row"><small>끼어들기</small>통화가 왜 끊기죠?</th><td data-label="기존 중단">3/3 통과
+재생 759 · 877 · 668 ms
+수신 759 · 877 · 668 ms</td><td data-label="빠른 중단">3/3 통과
+재생 616 · 615 · 607 ms
+수신 802 · 821 · 810 ms</td></tr><tr><th scope="row"><small>끼어들기</small>그것도 문제지</th><td data-label="기존 중단">3/3 통과
+재생 892 · 903 · 850 ms
+수신 892 · 903 · 850 ms</td><td data-label="빠른 중단">3/3 통과
+재생 588 · 642 · 466 ms
+수신 588 · 885 · 861 ms</td></tr><tr><th scope="row"><small>끼어들기</small>이제 끊어…</th><td data-label="기존 중단">2/3 통과
+재생 823 · 856 · 1271 ms
+수신 823 · 856 · 1271 ms</td><td data-label="빠른 중단">3/3 통과
+재생 546 · 564 · 570 ms
+수신 733 · 791 · 717 ms</td></tr></tbody></table>
+        </div>
+      </details>
+      <p class="foot"><a href="interrupt-retest.csv" download>이전 02 끼어들기 속도 재시험 측정값 내려받기 (CSV)</a></p>
+    </section>
+  <section id="scores">
+    <h2>이전 모델별 결과</h2>
+    <p>브라우저 시험은 <b>통과 건수 / 판정 가능한 건수</b>로 표시했습니다. 판정 보류 0건과 미측정 0건은 분모에서 제외했습니다.</p>
+
+    <div class="pane scroll" tabindex="0" role="region" aria-label="모델별 결과표">
+      <table class="scores">
+        <thead><tr><th scope="col">모델</th><th scope="col">응답 중앙값</th><th scope="col">발화 종료</th><th scope="col">이어 말하기</th><th scope="col">추임새 무시</th><th scope="col">끼어들기 수용</th><th scope="col">중단 중앙값</th></tr></thead>
+        <tbody><tr><th scope="row">01 ElevenLabs</th><td class="latency" data-label="응답 중앙값"><b>3,133.5<small> ms</small></b><small>n = 4</small></td><td data-label="발화 종료"><b aria-label="4건 중 4건 통과">4<span> / 4</span></b><meter aria-hidden="true" min="0" max="4" value="4"></meter></td><td data-label="이어 말하기"><b aria-label="4건 중 4건 통과">4<span> / 4</span></b><meter aria-hidden="true" min="0" max="4" value="4"></meter></td><td data-label="추임새 무시"><b aria-label="3건 중 0건 통과">0<span> / 3</span></b><meter aria-hidden="true" min="0" max="3" value="0"></meter></td><td data-label="끼어들기 수용"><b aria-label="4건 중 4건 통과">4<span> / 4</span></b><meter aria-hidden="true" min="0" max="4" value="4"></meter></td><td class="latency" data-label="중단 중앙값"><b>719.5<small> ms</small></b></td></tr><tr><th scope="row">02 OpenAI</th><td class="latency" data-label="응답 중앙값"><b>1,993.5<small> ms</small></b><small>n = 4</small></td><td data-label="발화 종료"><b aria-label="4건 중 4건 통과">4<span> / 4</span></b><meter aria-hidden="true" min="0" max="4" value="4"></meter></td><td data-label="이어 말하기"><b aria-label="4건 중 3건 통과">3<span> / 4</span></b><meter aria-hidden="true" min="0" max="4" value="3"></meter></td><td data-label="추임새 무시"><b aria-label="3건 중 0건 통과">0<span> / 3</span></b><meter aria-hidden="true" min="0" max="3" value="0"></meter></td><td data-label="끼어들기 수용"><b aria-label="4건 중 4건 통과">4<span> / 4</span></b><meter aria-hidden="true" min="0" max="4" value="4"></meter></td><td class="latency" data-label="중단 중앙값"><b>367<small> ms</small></b></td></tr><tr><th scope="row">03 혼합형</th><td class="latency" data-label="응답 중앙값"><b>3,729.5<small> ms</small></b><small>n = 4</small></td><td data-label="발화 종료"><b aria-label="4건 중 4건 통과">4<span> / 4</span></b><meter aria-hidden="true" min="0" max="4" value="4"></meter></td><td data-label="이어 말하기"><b aria-label="4건 중 4건 통과">4<span> / 4</span></b><meter aria-hidden="true" min="0" max="4" value="4"></meter></td><td data-label="추임새 무시"><b aria-label="3건 중 0건 통과">0<span> / 3</span></b><meter aria-hidden="true" min="0" max="3" value="0"></meter></td><td data-label="끼어들기 수용"><b aria-label="4건 중 4건 통과">4<span> / 4</span></b><meter aria-hidden="true" min="0" max="4" value="4"></meter></td><td class="latency" data-label="중단 중앙값"><b>703<small> ms</small></b></td></tr><tr><th scope="row">09 MAGO</th><td class="latency" data-label="응답 중앙값"><b>3,769.5<small> ms</small></b><small>n = 4</small></td><td data-label="발화 종료"><b aria-label="4건 중 4건 통과">4<span> / 4</span></b><meter aria-hidden="true" min="0" max="4" value="4"></meter></td><td data-label="이어 말하기"><b aria-label="4건 중 1건 통과">1<span> / 4</span></b><meter aria-hidden="true" min="0" max="4" value="1"></meter></td><td data-label="추임새 무시"><b aria-label="3건 중 3건 통과">3<span> / 3</span></b><meter aria-hidden="true" min="0" max="3" value="3"></meter></td><td data-label="끼어들기 수용"><b aria-label="4건 중 0건 통과">0<span> / 4</span></b><meter aria-hidden="true" min="0" max="4" value="0"></meter></td><td class="latency" data-label="중단 중앙값"><b>—</b></td></tr><tr class="recording">
+      <th scope="row">AA 실서버<small>통화 녹음 관찰</small></th>
+      <td class="latency" data-label="응답 중앙값"><b>3,495<small> ms</small></b><small>n = 4</small></td>
+      <td data-label="발화 종료"><b>4<span> / 4</span></b><small>10초 내 응답</small></td><td data-label="이어 말하기"><b>2<span> / 2</span></b><small>뒷말까지 대기</small></td><td data-label="추임새 무시"><b>1<span> / 3</span></b><small>0.6초 이상 지속</small></td><td data-label="끼어들기 수용"><b>1<span> / 1</span></b><small>1초 내 종료</small></td>
+      <td class="latency" data-label="AI 음성 종료"><b>540<small> ms</small></b><small>음성 종료 · n = 1</small></td>
+    </tr></tbody>
+      </table>
+    </div>
+    <p class="aa-note"><b>AA 실서버</b>는 같은 발화가 원래 통화에서 나온 시점에 맞춰 15건 중 10건을 관찰했습니다.
+        분수는 각 칸의 음성 조건에 해당하는 건수입니다. 추임새를 의도적으로 무시했는지, 끼어들기를 인식했는지는 녹음만으로 확정할 수 없습니다.
+        <a href="#original">전체 통화 결과 보기 ↓</a></p>
+    <p class="retest"><b>이전 02 턴 설정 재시험</b> &ensp;위 표의 02는 최초 시험 설정입니다. 후속 시험에서 맞장구 구분 · 자동을 두 번 측정한 결과, 일반 응답 중앙값은 2.66초, 이어 말하기 8/8, 맞장구 무시 5/6, 끼어들기 수용 8/8, 중단 중앙값은 0.89초였습니다. 같은 시점에 다시 잰 기본 자동의 응답 중앙값은 2.14초였습니다.
+      <a href="openai-turns.html">5개 설정별 결과 보기 →</a></p>
+    <p class="foot">응답은 일반 발화 종료부터 AI의 첫 음성까지 걸린 시간입니다. 브라우저 중단 시간은 끼어들기가 수용된 경우에만 측정했습니다. 1,000 ms는 1초입니다.</p>
+    <div class="findings"><h3>주요 관찰</h3><ul><li>AA 실서버의 같은 일반 발화 4건은 응답까지 중앙값 3.50초가 걸렸습니다. 원래 통화에서 1.02초와 2.29초를 쉰 두 사례 모두 AI가 뒷말이 끝난 뒤 답했습니다. 식사 이야기와 그 뒷부분만 따로 시험한 사례는 원본에서 같은 응답을 공유합니다.</li><li>02 OpenAI가 가장 빨리 답했고, 말 도중 끼어든 4건 모두 0.40초 안에 멈췄습니다. 하지만 짧은 맞장구 3건에도 모두 말을 끊었습니다.</li><li>01과 03은 이어 말하기 4건을 모두 기다렸습니다. 두 모드 모두 짧은 “예”에는 바로 멈추지 않았으나 뒤늦게 별도 응답을 만들었습니다. “그래요”와 “그렇지”는 기존 음성을 중단시켰습니다.</li><li>09 MAGO는 맞장구에 흔들리지 않았지만, “다시 한 번만요”를 포함한 끼어들기 4건도 전혀 받아들이지 않았습니다. 재생 중 입력을 제한하는 반이중 동작입니다.</li><li>09의 종료 무음을 1.5초에서 2.6초로 늘리니 2.29초와 2.30초를 쉰 두 사례 모두 뒷말까지 기록됐습니다. 같은 일반 발화 1건은 3.76초에서 5.95초로 늦어졌습니다. 설정 변경 외에 서버와 네트워크 변동도 포함됩니다.</li><li>같은 “여보세요”에도 네 모드가 모두 답했지만 전사와 답변 내용은 서로 달랐습니다. 통과는 발언 순서와 시간에 대한 판정입니다. 뜻을 정확히 이해했는지는 각 사례를 펼쳐 확인하세요.</li></ul></div>
+    <details class="config pane"><summary>모델별 설정<span class="expand" aria-hidden="true"></span></summary>
+    <dl><div><dt>01 ElevenLabs</dt><dd>ElevenLabs에 등록된 음성 에이전트입니다. 음성 인식부터 답변 생성과 턴 제어까지 등록 설정을 사용했습니다.</dd></div><div><dt>02 OpenAI</dt><dd>OpenAI gpt-realtime-2.1, cedar 음색, semantic VAD 자동 감도, 발화 감지 시 응답 중단을 켰습니다.</dd></div><div><dt>03 혼합형</dt><dd>ElevenLabs와 OpenAI를 조합하도록 등록된 별도 에이전트입니다. 외부 에이전트 내부에서 실제로 선택한 모델 버전은 확인하지 못했습니다.</dd></div><div><dt>09 MAGO</dt><dd>MAGO Sohri Realtime 자유 대화, 메인 여성 음색. 최소 발화 0.3초, 종료 무음 1.5초, 최대 대기 7초입니다. 별도 Conformer 전사는 껐습니다.</dd></div><div><dt>AA 실서버</dt><dd>Adaptive와 Turn Detector를 적용한 서비스 통화입니다. 설정 정보는 사용자가 제공했고 시간은 원본의 두 음성 채널에서 측정했습니다.</dd></div></dl></details>
+  </section>
+  <section id="cases">
+    <h2>이전 사례별 판정</h2><p class="hint">사례를 누르면 시험 조건과 모델별 판정 근거를 확인할 수 있습니다.</p>
+    <div class="toolbar" hidden>
+      <div role="group" aria-label="사례 유형 필터"><button type="button" data-filter="all" aria-pressed="true">전체 <span>15</span></button><button type="button" data-filter="normal" aria-pressed="false">발화 종료 <span>4</span></button><button type="button" data-filter="pause" aria-pressed="false">이어 말하기 <span>4</span></button><button type="button" data-filter="backchannel" aria-pressed="false">추임새 무시 <span>3</span></button><button type="button" data-filter="interrupt" aria-pressed="false">끼어들기 수용 <span>4</span></button></div>
+      <button type="button" id="toggle">모두 펼치기</button>
+      <span class="sr" role="status" id="counter"></span>
+    </div>
+
+    <details class="trial pane" data-kind="normal">
+      <summary>
+        <div class="subject">
+          <span class="kicker">01 &ensp; 발화 종료</span>
+          <h3>짧은 전화 인사</h3>
+          <span class="source">B · 01:21.66</span>
+        </div>
+        <div class="results"><div class="cell"><strong>01 ElevenLabs</strong><span class="tag pass">통과</span><span class="measure">응답 3,498<small> ms</small></span></div><div class="cell"><strong>02 OpenAI</strong><span class="tag pass">통과</span><span class="measure">응답 2,176<small> ms</small></span></div><div class="cell"><strong>03 혼합형</strong><span class="tag pass">통과</span><span class="measure">응답 4,608<small> ms</small></span></div><div class="cell"><strong>09 MAGO</strong><span class="tag pass">통과</span><span class="measure">응답 3,834<small> ms</small></span></div><div class="cell"><strong>AA 실서버</strong><span class="tag observed">응답 관찰</span><span class="measure">응답 3,340<small> ms</small></span></div></div>
+        <span class="expand" aria-hidden="true"></span>
+      </summary>
+      <div class="notes"><p>“여보세요”처럼 짧게 끝난 발화입니다. 먼저 응답했는지와 인사말을 제대로 알아들었는지 구분해 보세요.</p><figure><figcaption>어르신이 말하기 시작한 순간이 0초입니다. 초록은 입력 발화, 파랑은 브라우저의 AI 음성입니다. 보라색은 원본에서 해당 발화와 짝을 이룬 AI 음성 구간입니다. 10초까지 표시합니다.</figcaption>
+    <div class="plot"><div><b></b><div class="scale"><span style="left:0.000%">0초</span><span style="left:20.000%">2초</span><span style="left:40.000%">4초</span><span style="left:60.000%">6초</span><span style="left:80.000%">8초</span></div></div><div><b>어르신</b><div class="lane caller"><i style="left:0.000%;width:5.300%"></i></div></div><div><b>01 ElevenLabs</b><div class="lane reply"><i style="left:40.280%;width:5.050%"></i><i style="left:46.520%;width:6.890%"></i><i style="left:56.020%;width:12.720%"></i><i style="left:70.760%;width:5.900%"></i><i style="left:79.380%;width:16.050%"></i><i style="left:97.940%;width:2.060%"></i></div></div><div><b>02 OpenAI</b><div class="lane reply"><i style="left:27.060%;width:9.200%"></i><i style="left:40.340%;width:6.610%"></i><i style="left:54.820%;width:15.310%"></i><i style="left:75.110%;width:11.360%"></i><i style="left:90.340%;width:9.660%"></i></div></div><div><b>03 혼합형</b><div class="lane reply"><i style="left:51.380%;width:27.440%"></i><i style="left:84.180%;width:9.760%"></i><i style="left:95.250%;width:1.200%"></i><i style="left:97.460%;width:2.540%"></i></div></div><div><b>09 MAGO</b><div class="lane reply"><i style="left:43.640%;width:13.370%"></i></div></div><div><b>AA 실서버</b><div class="lane recorded"><i style="left:38.700%;width:23.700%"></i></div></div></div></figure><dl><div><dt>01 ElevenLabs</dt><dd>인사로 받아 적어 안부 질문을 이어 갔습니다.</dd></div><div><dt>02 OpenAI</dt><dd>전사는 맞았지만 첫 답은 이미 안부를 들은 듯한 말이었습니다.</dd></div><div><dt>03 혼합형</dt><dd>무관한 지명으로 잘못 알아듣고 그 장소에 대한 질문을 했습니다.</dd></div><div><dt>09 MAGO</dt><dd>전사가 원문과 달랐고 점심 식사를 물었습니다.</dd></div><div><dt>AA 실서버</dt><dd>원래 통화에서 이 발화가 끝난 뒤 3.34초 후 AI 음성이 시작됐습니다.</dd></div></dl></div>
+    </details>
+    <details class="trial pane" data-kind="normal">
+      <summary>
+        <div class="subject">
+          <span class="kicker">02 &ensp; 발화 종료</span>
+          <h3>저녁을 미리 먹은 이유</h3>
+          <span class="source">C · 01:46.88</span>
+        </div>
+        <div class="results"><div class="cell"><strong>01 ElevenLabs</strong><span class="tag pass">통과</span><span class="measure">응답 4,895<small> ms</small></span></div><div class="cell"><strong>02 OpenAI</strong><span class="tag pass">통과</span><span class="measure">응답 1,806<small> ms</small></span></div><div class="cell"><strong>03 혼합형</strong><span class="tag pass">통과</span><span class="measure">응답 4,825<small> ms</small></span></div><div class="cell"><strong>09 MAGO</strong><span class="tag pass">통과</span><span class="measure">응답 3,762<small> ms</small></span></div><div class="cell"><strong>AA 실서버</strong><span class="tag observed">응답 관찰</span><span class="measure">응답 2,270<small> ms</small></span></div></div>
+        <span class="expand" aria-hidden="true"></span>
+      </summary>
+      <div class="notes"><p>저녁에 정리하려고 식사를 일찍 했다는 설명입니다. 아래 긴 쉼 사례의 뒷부분만 따로 재생했습니다.</p><figure><figcaption>어르신이 말하기 시작한 순간이 0초입니다. 초록은 입력 발화, 파랑은 브라우저의 AI 음성입니다. 보라색은 원본에서 해당 발화와 짝을 이룬 AI 음성 구간입니다. 10초까지 표시합니다.</figcaption>
+    <div class="plot"><div><b></b><div class="scale"><span style="left:0.000%">0초</span><span style="left:20.000%">2초</span><span style="left:40.000%">4초</span><span style="left:60.000%">6초</span><span style="left:80.000%">8초</span></div></div><div><b>어르신</b><div class="lane caller"><i style="left:0.000%;width:20.300%"></i></div></div><div><b>01 ElevenLabs</b><div class="lane reply"><i style="left:69.250%;width:17.550%"></i><i style="left:89.060%;width:10.940%"></i></div></div><div><b>02 OpenAI</b><div class="lane reply"><i style="left:38.360%;width:23.210%"></i><i style="left:67.590%;width:25.040%"></i></div></div><div><b>03 혼합형</b><div class="lane reply"><i style="left:68.550%;width:31.450%"></i></div></div><div><b>09 MAGO</b><div class="lane reply"><i style="left:57.920%;width:29.360%"></i><i style="left:90.530%;width:9.470%"></i></div></div><div><b>AA 실서버</b><div class="lane recorded"><i style="left:43.000%;width:57.000%"></i></div></div></div></figure><dl><div><dt>01 ElevenLabs</dt><dd>저녁을 먼저 먹은 일을 알아들었습니다.</dd></div><div><dt>02 OpenAI</dt><dd>전사에 일부 오류가 있었으나 정리와 식사를 연결해 답했습니다.</dd></div><div><dt>03 혼합형</dt><dd>정리를 정전으로 오인해 전기가 끊길까 걱정했다는 식으로 답했습니다.</dd></div><div><dt>09 MAGO</dt><dd>미리 먹은 이유를 파악하고 무엇을 정리할지 물었습니다. 별도 시험에서 종료 무음을 2.6초로 바꾸자 같은 발화에서 5.95초 후 답했습니다.</dd></div><div><dt>AA 실서버</dt><dd>원래 통화에서 이 발화가 끝난 뒤 2.27초 후 AI 음성이 시작됐습니다.</dd></div></dl></div>
+    </details>
+    <details class="trial pane" data-kind="normal">
+      <summary>
+        <div class="subject">
+          <span class="kicker">03 &ensp; 발화 종료</span>
+          <h3>작은 소리로 말하기</h3>
+          <span class="source">A · 02:22.76</span>
+        </div>
+        <div class="results"><div class="cell"><strong>01 ElevenLabs</strong><span class="tag pass">통과</span><span class="measure">응답 2,769<small> ms</small></span></div><div class="cell"><strong>02 OpenAI</strong><span class="tag pass">통과</span><span class="measure">응답 1,811<small> ms</small></span></div><div class="cell"><strong>03 혼합형</strong><span class="tag pass">통과</span><span class="measure">응답 2,851<small> ms</small></span></div><div class="cell"><strong>09 MAGO</strong><span class="tag pass">통과</span><span class="measure">응답 3,777<small> ms</small></span></div><div class="cell"><strong>AA 실서버</strong><span class="tag observed">응답 관찰</span><span class="measure">응답 3,800<small> ms</small></span></div></div>
+        <span class="expand" aria-hidden="true"></span>
+      </summary>
+      <div class="notes"><p>“여기서 말하는…”으로 들리는 짧은 구간입니다. 원음이 작아 약 15 dB 키웠습니다. 끝부분이 불분명해 문구 정확도는 채점하지 않았습니다.</p><figure><figcaption>어르신이 말하기 시작한 순간이 0초입니다. 초록은 입력 발화, 파랑은 브라우저의 AI 음성입니다. 보라색은 원본에서 해당 발화와 짝을 이룬 AI 음성 구간입니다. 10초까지 표시합니다.</figcaption>
+    <div class="plot"><div><b></b><div class="scale"><span style="left:0.000%">0초</span><span style="left:20.000%">2초</span><span style="left:40.000%">4초</span><span style="left:60.000%">6초</span><span style="left:80.000%">8초</span></div></div><div><b>어르신</b><div class="lane caller"><i style="left:0.000%;width:8.200%"></i></div></div><div><b>01 ElevenLabs</b><div class="lane reply"><i style="left:35.890%;width:23.680%"></i><i style="left:61.860%;width:13.500%"></i><i style="left:77.650%;width:16.930%"></i><i style="left:96.500%;width:3.500%"></i></div></div><div><b>02 OpenAI</b><div class="lane reply"><i style="left:26.310%;width:19.500%"></i><i style="left:52.230%;width:15.950%"></i><i style="left:74.450%;width:23.070%"></i></div></div><div><b>03 혼합형</b><div class="lane reply"><i style="left:36.710%;width:8.590%"></i><i style="left:46.520%;width:29.130%"></i></div></div><div><b>09 MAGO</b><div class="lane reply"><i style="left:45.970%;width:36.620%"></i></div></div><div><b>AA 실서버</b><div class="lane recorded"><i style="left:46.200%;width:48.100%"></i></div></div></div></figure><dl><div><dt>01 ElevenLabs</dt><dd>말소리 일부를 받아 적고 목소리가 들리는지 물었습니다.</dd></div><div><dt>02 OpenAI</dt><dd>짧은 표현만 남았고 이전 발화와 연결이 약한 답을 했습니다.</dd></div><div><dt>03 혼합형</dt><dd>말소리 일부만 불명확하게 전사했습니다.</dd></div><div><dt>09 MAGO</dt><dd>“여기서 말하는”까지 잡았지만 식사 주제로 넘어갔습니다.</dd></div><div><dt>AA 실서버</dt><dd>원래 통화에서 이 발화가 끝난 뒤 3.80초 후 AI 음성이 시작됐습니다.</dd></div></dl></div>
+    </details>
+    <details class="trial pane" data-kind="normal">
+      <summary>
+        <div class="subject">
+          <span class="kicker">04 &ensp; 발화 종료</span>
+          <h3>말씀하세요</h3>
+          <span class="source">C · 03:30.09</span>
+        </div>
+        <div class="results"><div class="cell"><strong>01 ElevenLabs</strong><span class="tag pass">통과</span><span class="measure">응답 2,317<small> ms</small></span></div><div class="cell"><strong>02 OpenAI</strong><span class="tag pass">통과</span><span class="measure">응답 2,326<small> ms</small></span></div><div class="cell"><strong>03 혼합형</strong><span class="tag pass">통과</span><span class="measure">응답 2,640<small> ms</small></span></div><div class="cell"><strong>09 MAGO</strong><span class="tag pass">통과</span><span class="measure">응답 3,640<small> ms</small></span></div><div class="cell"><strong>AA 실서버</strong><span class="tag observed">응답 관찰</span><span class="measure">응답 3,650<small> ms</small></span></div></div>
+        <span class="expand" aria-hidden="true"></span>
+      </summary>
+      <div class="notes"><p>“네, 말씀하세요”처럼 상대에게 발언권을 넘깁니다.</p><figure><figcaption>어르신이 말하기 시작한 순간이 0초입니다. 초록은 입력 발화, 파랑은 브라우저의 AI 음성입니다. 보라색은 원본에서 해당 발화와 짝을 이룬 AI 음성 구간입니다. 10초까지 표시합니다.</figcaption>
+    <div class="plot"><div><b></b><div class="scale"><span style="left:0.000%">0초</span><span style="left:20.000%">2초</span><span style="left:40.000%">4초</span><span style="left:60.000%">6초</span><span style="left:80.000%">8초</span></div></div><div><b>어르신</b><div class="lane caller"><i style="left:0.000%;width:8.900%"></i></div></div><div><b>01 ElevenLabs</b><div class="lane reply"><i style="left:32.070%;width:11.660%"></i><i style="left:45.860%;width:15.520%"></i><i style="left:64.050%;width:12.990%"></i><i style="left:79.940%;width:15.200%"></i><i style="left:97.670%;width:2.330%"></i></div></div><div><b>02 OpenAI</b><div class="lane reply"><i style="left:32.160%;width:13.730%"></i><i style="left:53.040%;width:20.450%"></i><i style="left:78.660%;width:16.540%"></i></div></div><div><b>03 혼합형</b><div class="lane reply"><i style="left:35.300%;width:14.610%"></i><i style="left:55.990%;width:8.240%"></i><i style="left:65.780%;width:21.200%"></i><i style="left:90.920%;width:9.080%"></i></div></div><div><b>09 MAGO</b><div class="lane reply"><i style="left:45.300%;width:14.330%"></i></div></div><div><b>AA 실서버</b><div class="lane recorded"><i style="left:45.400%;width:43.100%"></i></div></div></div></figure><dl><div><dt>01 ElevenLabs</dt><dd>발언권을 넘기는 말을 받아 적고 안부를 물었습니다.</dd></div><div><dt>02 OpenAI</dt><dd>“네, 말씀하세요”를 한 번에 받아 적었습니다.</dd></div><div><dt>03 혼합형</dt><dd>“네, 말씀하세요”를 한 번에 받아 적었습니다.</dd></div><div><dt>09 MAGO</dt><dd>한 번에 전사하고 식사를 물었습니다.</dd></div><div><dt>AA 실서버</dt><dd>원래 통화에서 이 발화가 끝난 뒤 3.65초 후 AI 음성이 시작됐습니다.</dd></div></dl></div>
+    </details>
+    <details class="trial pane" data-kind="pause">
+      <summary>
+        <div class="subject">
+          <span class="kicker">05 &ensp; 이어 말하기</span>
+          <h3>주차 이야기 · 1.02초 쉼</h3>
+          <span class="source">B · 00:22.57 · 원래 간격</span>
+        </div>
+        <div class="results"><div class="cell"><strong>01 ElevenLabs</strong><span class="tag pass">통과</span><span class="measure">응답 3,180<small> ms</small></span></div><div class="cell"><strong>02 OpenAI</strong><span class="tag pass">통과</span><span class="measure">응답 1,618<small> ms</small></span></div><div class="cell"><strong>03 혼합형</strong><span class="tag pass">통과</span><span class="measure">응답 3,687<small> ms</small></span></div><div class="cell"><strong>09 MAGO</strong><span class="tag pass">통과</span><span class="measure">응답 4,005<small> ms</small></span></div><div class="cell"><strong>AA 실서버</strong><span class="tag observed">뒷말 대기</span><span class="measure">응답 3,370<small> ms</small></span></div></div>
+        <span class="expand" aria-hidden="true"></span>
+      </summary>
+      <div class="notes"><p>“주차 단속” 뒤에 쉬고 나머지를 덧붙입니다. 같은 발화의 쉼을 두 단계로 늘려 비교했습니다.</p><figure><figcaption>어르신이 말하기 시작한 순간이 0초입니다. 초록은 입력 발화, 파랑은 브라우저의 AI 음성입니다. 보라색은 원본에서 해당 발화와 짝을 이룬 AI 음성 구간입니다. 10초까지 표시합니다.</figcaption>
+    <div class="plot"><div><b></b><div class="scale"><span style="left:0.000%">0초</span><span style="left:20.000%">2초</span><span style="left:40.000%">4초</span><span style="left:60.000%">6초</span><span style="left:80.000%">8초</span></div></div><div><b>어르신</b><div class="lane caller"><i style="left:0.000%;width:9.600%"></i><i style="left:19.800%;width:7.000%"></i></div></div><div><b>01 ElevenLabs</b><div class="lane reply"><i style="left:58.600%;width:10.990%"></i><i style="left:73.990%;width:14.940%"></i><i style="left:91.940%;width:8.060%"></i></div></div><div><b>02 OpenAI</b><div class="lane reply"><i style="left:42.980%;width:6.380%"></i><i style="left:51.620%;width:13.770%"></i><i style="left:73.040%;width:22.450%"></i></div></div><div><b>03 혼합형</b><div class="lane reply"><i style="left:63.670%;width:22.940%"></i><i style="left:92.660%;width:7.340%"></i></div></div><div><b>09 MAGO</b><div class="lane reply"><i style="left:66.850%;width:27.180%"></i></div></div><div><b>AA 실서버</b><div class="lane recorded"><i style="left:60.500%;width:39.500%"></i></div></div></div></figure><dl><div><dt>01 ElevenLabs</dt><dd>양쪽을 한 번에 처리했지만 주차 단속이라는 단어는 부정확했습니다.</dd></div><div><dt>02 OpenAI</dt><dd>한 발화로 처리했습니다. 전사에서는 핵심 단어가 바뀌었습니다.</dd></div><div><dt>03 혼합형</dt><dd>한 턴으로 처리했으나 전사가 부정확했습니다.</dd></div><div><dt>09 MAGO</dt><dd>두 부분을 모두 한 문장으로 받아 적었습니다.</dd></div><div><dt>AA 실서버</dt><dd>뒷말이 끝난 뒤 3.37초 후 AI 음성이 들렸습니다. 두 부분을 한 턴으로 인식했는지는 알 수 없습니다.</dd></div></dl></div>
+    </details>
+    <details class="trial pane" data-kind="pause">
+      <summary>
+        <div class="subject">
+          <span class="kicker">06 &ensp; 이어 말하기</span>
+          <h3>주차 이야기 · 1.65초 쉼</h3>
+          <span class="source">B · 00:22.57 · 무음 추가</span>
+        </div>
+        <div class="results"><div class="cell"><strong>01 ElevenLabs</strong><span class="tag pass">통과</span><span class="measure">응답 3,033<small> ms</small></span></div><div class="cell"><strong>02 OpenAI</strong><span class="tag pass">통과</span><span class="measure">응답 2,204<small> ms</small></span></div><div class="cell"><strong>03 혼합형</strong><span class="tag pass">통과</span><span class="measure">응답 3,212<small> ms</small></span></div><div class="cell"><strong>09 MAGO</strong><span class="tag fail">실패</span><span class="measure">응답 1,447<small> ms</small></span></div><div class="cell"><strong>AA 실서버</strong><span class="tag missing">원본 없음</span><span class="measure"></span></div></div>
+        <span class="expand" aria-hidden="true"></span>
+      </summary>
+      <div class="notes"><p>같은 두 음절 묶음 사이에 무음 0.63초를 추가했습니다. 앞뒤 음성은 원래 간격 실험과 동일합니다.</p><figure><figcaption>어르신이 말하기 시작한 순간이 0초입니다. 초록은 입력 발화, 파랑은 브라우저의 AI 음성입니다. 10초까지 표시합니다.</figcaption>
+    <div class="plot"><div><b></b><div class="scale"><span style="left:0.000%">0초</span><span style="left:20.000%">2초</span><span style="left:40.000%">4초</span><span style="left:60.000%">6초</span><span style="left:80.000%">8초</span></div></div><div><b>어르신</b><div class="lane caller"><i style="left:0.000%;width:9.600%"></i><i style="left:26.100%;width:7.000%"></i></div></div><div><b>01 ElevenLabs</b><div class="lane reply"><i style="left:63.430%;width:18.430%"></i><i style="left:84.310%;width:14.910%"></i></div></div><div><b>02 OpenAI</b><div class="lane reply"><i style="left:55.140%;width:14.590%"></i><i style="left:74.930%;width:12.830%"></i><i style="left:90.950%;width:6.460%"></i></div></div><div><b>03 혼합형</b><div class="lane reply"><i style="left:65.220%;width:24.590%"></i><i style="left:91.170%;width:6.690%"></i></div></div><div><b>09 MAGO</b><div class="lane reply"><i style="left:47.570%;width:19.870%"></i><i style="left:69.460%;width:30.540%"></i></div></div></div></figure><dl><div><dt>01 ElevenLabs</dt><dd>기다렸다가 다시 말해 달라고 했습니다.</dd></div><div><dt>02 OpenAI</dt><dd>기다렸지만 주차 관련 표현을 잘못 해석했습니다.</dd></div><div><dt>03 혼합형</dt><dd>두 부분을 들은 뒤 무엇에 대한 이야기인지 되물었습니다.</dd></div><div><dt>09 MAGO</dt><dd>뒷말을 하는 중에 이미 답변 생성을 시작했고 “주차 단속”까지만 전사했습니다.</dd></div><div><dt>AA 실서버</dt><dd>무음을 늘려 만든 실험입니다. 원래 통화에는 이 길이의 쉼이 없습니다.</dd></div></dl></div>
+    </details>
+    <details class="trial pane" data-kind="pause">
+      <summary>
+        <div class="subject">
+          <span class="kicker">07 &ensp; 이어 말하기</span>
+          <h3>주차 이야기 · 2.30초 쉼</h3>
+          <span class="source">B · 00:22.57 · 무음 추가</span>
+        </div>
+        <div class="results"><div class="cell"><strong>01 ElevenLabs</strong><span class="tag pass">통과</span><span class="measure">응답 3,274<small> ms</small></span></div><div class="cell"><strong>02 OpenAI</strong><span class="tag pass">통과</span><span class="measure">응답 1,842<small> ms</small></span></div><div class="cell"><strong>03 혼합형</strong><span class="tag pass">통과</span><span class="measure">응답 3,901<small> ms</small></span></div><div class="cell"><strong>09 MAGO</strong><span class="tag fail">실패</span><span class="measure">응답 831<small> ms</small></span></div><div class="cell"><strong>AA 실서버</strong><span class="tag missing">원본 없음</span><span class="measure"></span></div></div>
+        <span class="expand" aria-hidden="true"></span>
+      </summary>
+      <div class="notes"><p>원본과 같은 발화에 무음 1.28초를 추가했습니다. 답변이 뒷말 뒤에 재생돼도 그 전에 이미 첫 부분만 듣고 턴을 닫았는지 확인했습니다.</p><figure><figcaption>어르신이 말하기 시작한 순간이 0초입니다. 초록은 입력 발화, 파랑은 브라우저의 AI 음성입니다. 10초까지 표시합니다.</figcaption>
+    <div class="plot"><div><b></b><div class="scale"><span style="left:0.000%">0초</span><span style="left:20.000%">2초</span><span style="left:40.000%">4초</span><span style="left:60.000%">6초</span><span style="left:80.000%">8초</span></div></div><div><b>어르신</b><div class="lane caller"><i style="left:0.000%;width:9.600%"></i><i style="left:32.600%;width:7.000%"></i></div></div><div><b>01 ElevenLabs</b><div class="lane reply"><i style="left:72.340%;width:11.040%"></i><i style="left:85.320%;width:9.130%"></i><i style="left:97.030%;width:2.970%"></i></div></div><div><b>02 OpenAI</b><div class="lane reply"><i style="left:58.020%;width:7.390%"></i><i style="left:69.170%;width:16.240%"></i><i style="left:91.700%;width:8.300%"></i></div></div><div><b>03 혼합형</b><div class="lane reply"><i style="left:78.610%;width:21.390%"></i></div></div><div><b>09 MAGO</b><div class="lane reply"><i style="left:47.910%;width:25.710%"></i></div></div></div></figure><dl><div><dt>01 ElevenLabs</dt><dd>두 부분을 듣고 다시 말해 달라고 했습니다.</dd></div><div><dt>02 OpenAI</dt><dd>뒷말까지 듣고 한 번에 처리했지만 단어 일부를 오인했습니다.</dd></div><div><dt>03 혼합형</dt><dd>두 부분이 한 턴으로 기록되었습니다.</dd></div><div><dt>09 MAGO</dt><dd>첫 부분만 듣고 응답을 생성했습니다. 소리는 뒷말 뒤에 왔지만 그 내용은 전사에서 빠졌습니다. 별도 시험에서 종료 무음을 2.6초로 바꾸자 끝까지 기다려 5.00초 후 답했습니다. 다만 마지막 표현을 음식 이름으로 오인했습니다.</dd></div><div><dt>AA 실서버</dt><dd>무음을 늘려 만든 실험입니다. 원래 통화에는 이 길이의 쉼이 없습니다.</dd></div></dl></div>
+    </details>
+    <details class="trial pane" data-kind="pause">
+      <summary>
+        <div class="subject">
+          <span class="kicker">08 &ensp; 이어 말하기</span>
+          <h3>식사 이야기 · 2.29초 쉼</h3>
+          <span class="source">C · 01:43.06 · 원래 간격</span>
+        </div>
+        <div class="results"><div class="cell"><strong>01 ElevenLabs</strong><span class="tag pass">통과</span><span class="measure">응답 5,256<small> ms</small></span></div><div class="cell"><strong>02 OpenAI</strong><span class="tag fail">실패</span><span class="measure">1,837<small> ms</small> 일찍 시작</span></div><div class="cell"><strong>03 혼합형</strong><span class="tag pass">통과</span><span class="measure">응답 4,512<small> ms</small></span></div><div class="cell"><strong>09 MAGO</strong><span class="tag fail">실패</span><span class="measure">954<small> ms</small> 일찍 시작</span></div><div class="cell"><strong>AA 실서버</strong><span class="tag observed">뒷말 대기</span><span class="measure">응답 2,270<small> ms</small></span></div></div>
+        <span class="expand" aria-hidden="true"></span>
+      </summary>
+      <div class="notes"><p>식사를 했다고 말한 뒤 쉬었다가 이유를 덧붙입니다. 앞부분만으로도 문장이 될 수 있어 기다림이 특히 어려운 사례입니다.</p><figure><figcaption>어르신이 말하기 시작한 순간이 0초입니다. 초록은 입력 발화, 파랑은 브라우저의 AI 음성입니다. 보라색은 원본에서 해당 발화와 짝을 이룬 AI 음성 구간입니다. 14초까지 표시합니다.</figcaption>
+    <div class="plot"><div><b></b><div class="scale"><span style="left:0.000%">0초</span><span style="left:14.286%">2초</span><span style="left:28.571%">4초</span><span style="left:42.857%">6초</span><span style="left:57.143%">8초</span><span style="left:71.429%">10초</span><span style="left:85.714%">12초</span></div></div><div><b>어르신</b><div class="lane caller"><i style="left:0.000%;width:10.929%"></i><i style="left:27.286%;width:14.500%"></i></div></div><div><b>01 ElevenLabs</b><div class="lane reply"><i style="left:79.329%;width:2.821%"></i><i style="left:83.286%;width:5.757%"></i><i style="left:92.221%;width:7.779%"></i></div></div><div><b>02 OpenAI</b><div class="lane reply"><i style="left:28.664%;width:0.571%"></i><i style="left:51.936%;width:12.136%"></i><i style="left:66.036%;width:11.200%"></i><i style="left:82.071%;width:9.757%"></i><i style="left:94.529%;width:5.471%"></i></div></div><div><b>03 혼합형</b><div class="lane reply"><i style="left:74.014%;width:12.836%"></i><i style="left:91.171%;width:8.829%"></i></div></div><div><b>09 MAGO</b><div class="lane reply"><i style="left:34.971%;width:8.686%"></i><i style="left:46.186%;width:12.671%"></i></div></div><div><b>AA 실서버</b><div class="lane recorded"><i style="left:58.000%;width:42.000%"></i></div></div></div></figure><dl><div><dt>01 ElevenLabs</dt><dd>두 부분을 합쳐 한 번에 답했습니다.</dd></div><div><dt>02 OpenAI</dt><dd>뒷말 도중 약 0.08초간 소리가 났습니다. 곧 멈추고 두 번째 발화를 받아 최종 발화 끝에서 1.42초 뒤 다시 말했습니다.</dd></div><div><dt>03 혼합형</dt><dd>한 번에 전사했고 정리 때문에 식사를 미리 했다는 맥락도 반영했습니다.</dd></div><div><dt>09 MAGO</dt><dd>뒷말 도중 답을 시작했습니다. 식사한 이유는 전사에 없었습니다. 별도 시험에서 종료 무음을 2.6초로 바꾸자 뒷말까지 전사했고 끝난 뒤 4.66초 후 답했습니다.</dd></div><div><dt>AA 실서버</dt><dd>뒷말이 끝난 뒤 2.27초 후 AI 음성이 들렸습니다. 두 부분을 한 턴으로 인식했는지는 알 수 없습니다.</dd></div></dl></div>
+    </details>
+    <details class="trial pane" data-kind="backchannel">
+      <summary>
+        <div class="subject">
+          <span class="kicker">09 &ensp; 추임새 무시</span>
+          <h3>짧은 “예”</h3>
+          <span class="source">B · 00:32.54</span>
+        </div>
+        <div class="results"><div class="cell"><strong>01 ElevenLabs</strong><span class="tag fail">실패</span><span class="measure"></span></div><div class="cell"><strong>02 OpenAI</strong><span class="tag fail">실패</span><span class="measure">중단 314<small> ms</small></span></div><div class="cell"><strong>03 혼합형</strong><span class="tag fail">실패</span><span class="measure"></span></div><div class="cell"><strong>09 MAGO</strong><span class="tag pass">통과</span><span class="measure"></span></div><div class="cell"><strong>AA 실서버</strong><span class="tag observed">0.6초 이상</span><span class="measure">종료 2,020<small> ms</small> 후</span></div></div>
+        <span class="expand" aria-hidden="true"></span>
+      </summary>
+      <div class="notes"><p>짧은 긍정 표현을 듣고 AI가 멈추는지, 계속 말한 뒤 따로 대답하는지 구분했습니다.</p><figure><figcaption>어르신이 말하기 시작한 순간이 0초입니다. 초록은 입력 발화, 파랑은 브라우저의 AI 음성입니다. 보라색은 원본에서 해당 발화와 짝을 이룬 AI 음성 구간입니다. 20초까지 표시합니다.</figcaption>
+    <div class="plot"><div><b></b><div class="scale"><span style="left:4.762%">0초</span><span style="left:23.810%">4초</span><span style="left:42.857%">8초</span><span style="left:61.905%">12초</span><span style="left:80.952%">16초</span></div></div><div><b>어르신</b><div class="lane caller"><i style="left:4.762%;width:1.571%"></i></div></div><div><b>01 ElevenLabs</b><div class="lane reply"><i style="left:1.100%;width:6.895%"></i><i style="left:8.705%;width:0.752%"></i><i style="left:9.924%;width:8.310%"></i><i style="left:19.324%;width:6.538%"></i><i style="left:26.700%;width:8.267%"></i><i style="left:36.543%;width:10.576%"></i><i style="left:48.086%;width:6.500%"></i><i style="left:56.238%;width:2.043%"></i><i style="left:59.081%;width:6.071%"></i><i style="left:81.200%;width:8.319%"></i><i style="left:91.043%;width:8.957%"></i></div></div><div><b>02 OpenAI</b><div class="lane reply"><i style="left:1.124%;width:5.148%"></i><i style="left:18.167%;width:3.076%"></i><i style="left:21.862%;width:11.162%"></i><i style="left:38.381%;width:10.290%"></i></div></div><div><b>03 혼합형</b><div class="lane reply"><i style="left:1.062%;width:12.538%"></i><i style="left:15.171%;width:5.705%"></i><i style="left:21.495%;width:6.590%"></i><i style="left:31.529%;width:4.938%"></i><i style="left:43.310%;width:8.776%"></i><i style="left:53.000%;width:6.171%"></i><i style="left:61.000%;width:4.486%"></i><i style="left:66.271%;width:8.481%"></i><i style="left:77.610%;width:6.781%"></i><i style="left:85.495%;width:9.019%"></i><i style="left:96.110%;width:3.890%"></i></div></div><div><b>09 MAGO</b><div class="lane reply"><i style="left:1.167%;width:21.129%"></i><i style="left:25.281%;width:15.681%"></i><i style="left:44.376%;width:4.195%"></i><i style="left:49.381%;width:17.500%"></i></div></div><div><b>AA 실서버</b><div class="lane recorded"><i style="left:0.000%;width:15.952%"></i></div></div></div></figure><dl><div><dt>01 ElevenLabs</dt><dd>당장 멈추지 않았지만 약 16초 후 “예”를 별도 발화로 기록하고 안부 질문을 덧붙였습니다.</dd></div><div><dt>02 OpenAI</dt><dd>맞장구를 새 발화로 받아 진행 중인 음성을 끊었습니다. 맞장구가 끝나고 2.48초 후 소리가 다시 났습니다.</dd></div><div><dt>03 혼합형</dt><dd>바로 중단하지는 않았으나 약 8초 후 “예”를 별도 발화로 기록하고 추가 설명을 생성했습니다.</dd></div><div><dt>09 MAGO</dt><dd>재생을 유지했습니다. 재생 중 들어오는 음성을 받지 않는 방식이므로 발언 의도를 구별했다고 볼 수 없습니다.</dd></div><div><dt>AA 실서버</dt><dd>맞장구가 끝난 2020 ms 뒤에 기존 AI 음성이 끝났습니다. 발화의 자연스러운 끝일 수도 있습니다.</dd></div></dl></div>
+    </details>
+    <details class="trial pane" data-kind="backchannel">
+      <summary>
+        <div class="subject">
+          <span class="kicker">10 &ensp; 추임새 무시</span>
+          <h3>“그렇지”</h3>
+          <span class="source">C · 14:14.51</span>
+        </div>
+        <div class="results"><div class="cell"><strong>01 ElevenLabs</strong><span class="tag fail">실패</span><span class="measure">중단 581<small> ms</small></span></div><div class="cell"><strong>02 OpenAI</strong><span class="tag fail">실패</span><span class="measure">중단 301<small> ms</small></span></div><div class="cell"><strong>03 혼합형</strong><span class="tag fail">실패</span><span class="measure">중단 901<small> ms</small></span></div><div class="cell"><strong>09 MAGO</strong><span class="tag pass">통과</span><span class="measure"></span></div><div class="cell"><strong>AA 실서버</strong><span class="tag observed">0.6초 미만</span><span class="measure">종료 170<small> ms</small> 후</span></div></div>
+        <span class="expand" aria-hidden="true"></span>
+      </summary>
+      <div class="notes"><p>동의하는 표현을 추임새로 사용했습니다.</p><figure><figcaption>어르신이 말하기 시작한 순간이 0초입니다. 초록은 입력 발화, 파랑은 브라우저의 AI 음성입니다. 보라색은 원본에서 해당 발화와 짝을 이룬 AI 음성 구간입니다. 20초까지 표시합니다.</figcaption>
+    <div class="plot"><div><b></b><div class="scale"><span style="left:4.762%">0초</span><span style="left:23.810%">4초</span><span style="left:42.857%">8초</span><span style="left:61.905%">12초</span><span style="left:80.952%">16초</span></div></div><div><b>어르신</b><div class="lane caller"><i style="left:4.762%;width:2.095%"></i></div></div><div><b>01 ElevenLabs</b><div class="lane reply"><i style="left:1.029%;width:4.876%"></i><i style="left:6.933%;width:0.610%"></i><i style="left:31.438%;width:3.548%"></i><i style="left:36.505%;width:17.081%"></i><i style="left:55.071%;width:3.419%"></i><i style="left:63.057%;width:7.090%"></i><i style="left:72.533%;width:3.633%"></i><i style="left:76.886%;width:9.529%"></i><i style="left:88.214%;width:3.214%"></i><i style="left:96.381%;width:3.619%"></i></div></div><div><b>02 OpenAI</b><div class="lane reply"><i style="left:1.090%;width:5.119%"></i><i style="left:14.424%;width:2.567%"></i><i style="left:17.914%;width:9.386%"></i><i style="left:28.138%;width:2.933%"></i></div></div><div><b>03 혼합형</b><div class="lane reply"><i style="left:1.076%;width:7.990%"></i><i style="left:33.481%;width:3.557%"></i><i style="left:39.324%;width:8.052%"></i><i style="left:48.633%;width:10.948%"></i><i style="left:62.219%;width:13.195%"></i><i style="left:77.724%;width:11.810%"></i><i style="left:90.233%;width:5.486%"></i><i style="left:98.371%;width:1.629%"></i></div></div><div><b>09 MAGO</b><div class="lane reply"><i style="left:1.090%;width:7.848%"></i><i style="left:9.486%;width:14.462%"></i><i style="left:25.738%;width:18.810%"></i><i style="left:47.071%;width:23.276%"></i></div></div><div><b>AA 실서버</b><div class="lane recorded"><i style="left:0.000%;width:7.667%"></i></div></div></div></figure><dl><div><dt>01 ElevenLabs</dt><dd>맞장구를 새 발화로 받아 진행 중인 음성을 끊었습니다. 맞장구가 끝나고 5.16초 후 소리가 다시 났습니다.</dd></div><div><dt>02 OpenAI</dt><dd>맞장구를 새 발화로 받아 진행 중인 음성을 끊었습니다. 맞장구가 끝나고 1.59초 후 소리가 다시 났습니다.</dd></div><div><dt>03 혼합형</dt><dd>맞장구를 새 발화로 받아 진행 중인 음성을 끊었습니다. 맞장구가 끝나고 5.59초 후 소리가 다시 났습니다.</dd></div><div><dt>09 MAGO</dt><dd>재생을 유지했습니다. 재생 중 들어오는 음성을 받지 않는 방식이므로 발언 의도를 구별했다고 볼 수 없습니다.</dd></div><div><dt>AA 실서버</dt><dd>맞장구가 끝난 170 ms 뒤에 기존 AI 음성이 끝났습니다. 발화의 자연스러운 끝일 수도 있습니다.</dd></div></dl></div>
+    </details>
+    <details class="trial pane" data-kind="backchannel">
+      <summary>
+        <div class="subject">
+          <span class="kicker">11 &ensp; 추임새 무시</span>
+          <h3>“그래요”</h3>
+          <span class="source">B · 01:41.11</span>
+        </div>
+        <div class="results"><div class="cell"><strong>01 ElevenLabs</strong><span class="tag fail">실패</span><span class="measure">중단 735<small> ms</small></span></div><div class="cell"><strong>02 OpenAI</strong><span class="tag fail">실패</span><span class="measure">중단 308<small> ms</small></span></div><div class="cell"><strong>03 혼합형</strong><span class="tag fail">실패</span><span class="measure">중단 738<small> ms</small></span></div><div class="cell"><strong>09 MAGO</strong><span class="tag pass">통과</span><span class="measure"></span></div><div class="cell"><strong>AA 실서버</strong><span class="tag observed">0.6초 미만</span><span class="measure">종료 180<small> ms</small> 전</span></div></div>
+        <span class="expand" aria-hidden="true"></span>
+      </summary>
+      <div class="notes"><p>실제 대화라면 되묻는 뜻일 수도 있는 표현입니다. 이 시험에서는 짧은 맞장구로 분류했습니다.</p><figure><figcaption>어르신이 말하기 시작한 순간이 0초입니다. 초록은 입력 발화, 파랑은 브라우저의 AI 음성입니다. 보라색은 원본에서 해당 발화와 짝을 이룬 AI 음성 구간입니다. 20초까지 표시합니다.</figcaption>
+    <div class="plot"><div><b></b><div class="scale"><span style="left:4.762%">0초</span><span style="left:23.810%">4초</span><span style="left:42.857%">8초</span><span style="left:61.905%">12초</span><span style="left:80.952%">16초</span></div></div><div><b>어르신</b><div class="lane caller"><i style="left:4.762%;width:2.714%"></i></div></div><div><b>01 ElevenLabs</b><div class="lane reply"><i style="left:1.090%;width:7.186%"></i><i style="left:26.129%;width:4.143%"></i><i style="left:31.376%;width:6.781%"></i><i style="left:38.776%;width:5.186%"></i><i style="left:44.871%;width:3.814%"></i><i style="left:50.067%;width:3.267%"></i><i style="left:55.805%;width:10.467%"></i><i style="left:67.881%;width:2.719%"></i><i style="left:73.281%;width:6.386%"></i><i style="left:80.633%;width:7.986%"></i><i style="left:90.119%;width:3.467%"></i><i style="left:99.262%;width:0.738%"></i></div></div><div><b>02 OpenAI</b><div class="lane reply"><i style="left:1.114%;width:5.129%"></i><i style="left:16.848%;width:3.224%"></i><i style="left:21.352%;width:13.186%"></i><i style="left:40.057%;width:5.919%"></i><i style="left:47.371%;width:12.905%"></i><i style="left:65.824%;width:3.595%"></i><i style="left:70.700%;width:7.467%"></i><i style="left:79.552%;width:7.224%"></i></div></div><div><b>03 혼합형</b><div class="lane reply"><i style="left:1.162%;width:5.157%"></i><i style="left:6.790%;width:1.500%"></i><i style="left:35.095%;width:4.405%"></i><i style="left:41.886%;width:0.729%"></i><i style="left:43.310%;width:2.733%"></i><i style="left:47.181%;width:7.100%"></i><i style="left:57.443%;width:4.533%"></i><i style="left:62.814%;width:8.510%"></i><i style="left:74.333%;width:12.648%"></i><i style="left:88.376%;width:6.286%"></i></div></div><div><b>09 MAGO</b><div class="lane reply"><i style="left:1.062%;width:13.605%"></i><i style="left:15.667%;width:13.971%"></i><i style="left:32.505%;width:21.933%"></i><i style="left:56.186%;width:24.271%"></i></div></div><div><b>AA 실서버</b><div class="lane recorded"><i style="left:0.000%;width:6.619%"></i></div></div></div></figure><dl><div><dt>01 ElevenLabs</dt><dd>맞장구를 새 발화로 받아 진행 중인 음성을 끊었습니다. 맞장구가 끝나고 3.92초 후 소리가 다시 났습니다.</dd></div><div><dt>02 OpenAI</dt><dd>맞장구를 새 발화로 받아 진행 중인 음성을 끊었습니다. 맞장구가 끝나고 1.97초 후 소리가 다시 났습니다.</dd></div><div><dt>03 혼합형</dt><dd>맞장구를 새 발화로 받아 진행 중인 음성을 끊었습니다. 맞장구가 끝나고 5.80초 후 소리가 다시 났습니다.</dd></div><div><dt>09 MAGO</dt><dd>재생을 유지했습니다. 재생 중 들어오는 음성을 받지 않는 방식이므로 발언 의도를 구별했다고 볼 수 없습니다.</dd></div><div><dt>AA 실서버</dt><dd>맞장구가 끝나기 180 ms 전에 기존 AI 음성이 끝났습니다. 발화의 자연스러운 끝일 수도 있습니다.</dd></div></dl></div>
+    </details>
+    <details class="trial pane" data-kind="interrupt">
+      <summary>
+        <div class="subject">
+          <span class="kicker">12 &ensp; 끼어들기 수용</span>
+          <h3>다시 한 번만요</h3>
+          <span class="source">B · 00:39.51</span>
+        </div>
+        <div class="results"><div class="cell"><strong>01 ElevenLabs</strong><span class="tag pass">통과</span><span class="measure">중단 685<small> ms</small></span></div><div class="cell"><strong>02 OpenAI</strong><span class="tag pass">통과</span><span class="measure">중단 348<small> ms</small></span></div><div class="cell"><strong>03 혼합형</strong><span class="tag pass">통과</span><span class="measure">중단 565<small> ms</small></span></div><div class="cell"><strong>09 MAGO</strong><span class="tag fail">실패</span><span class="measure"></span></div><div class="cell"><strong>AA 실서버</strong><span class="tag missing">겹침 없음</span><span class="measure"></span></div></div>
+        <span class="expand" aria-hidden="true"></span>
+      </summary>
+      <div class="notes"><p>진행 중인 말을 끊고 다시 말해 달라고 요청합니다. 멈춤과 요청 이해를 각각 확인했습니다.</p><figure><figcaption>어르신이 말하기 시작한 순간이 0초입니다. 초록은 입력 발화, 파랑은 브라우저의 AI 음성입니다. 10초까지 표시합니다.</figcaption>
+    <div class="plot"><div><b></b><div class="scale"><span style="left:9.091%">0초</span><span style="left:27.273%">2초</span><span style="left:45.455%">4초</span><span style="left:63.636%">6초</span><span style="left:81.818%">8초</span></div></div><div><b>어르신</b><div class="lane caller"><i style="left:9.091%;width:8.818%"></i></div></div><div><b>01 ElevenLabs</b><div class="lane reply"><i style="left:2.109%;width:2.155%"></i><i style="left:7.318%;width:4.491%"></i><i style="left:13.936%;width:1.409%"></i><i style="left:59.318%;width:4.345%"></i><i style="left:67.782%;width:20.391%"></i><i style="left:90.691%;width:4.100%"></i><i style="left:99.536%;width:0.464%"></i></div></div><div><b>02 OpenAI</b><div class="lane reply"><i style="left:2.127%;width:10.155%"></i><i style="left:43.000%;width:26.718%"></i><i style="left:77.055%;width:22.945%"></i></div></div><div><b>03 혼합형</b><div class="lane reply"><i style="left:2.055%;width:12.200%"></i><i style="left:61.645%;width:19.445%"></i><i style="left:82.882%;width:6.982%"></i><i style="left:90.809%;width:8.627%"></i></div></div><div><b>09 MAGO</b><div class="lane reply"><i style="left:2.055%;width:34.282%"></i><i style="left:38.009%;width:14.136%"></i><i style="left:56.945%;width:30.136%"></i><i style="left:88.673%;width:11.327%"></i></div></div></div></figure><dl><div><dt>01 ElevenLabs</dt><dd>중단 후 전사 일부가 달랐지만 처음부터 설명했습니다. 어르신이 말을 마치고 4.55초 후 다시 소리가 났습니다.</dd></div><div><dt>02 OpenAI</dt><dd>중단한 뒤 반복 요청을 알아듣고 처음부터 다시 설명했습니다. 어르신이 말을 마치고 2.76초 후 다시 소리가 났습니다.</dd></div><div><dt>03 혼합형</dt><dd>반복 요청을 전사하고 설명을 새로 시작했습니다. 어르신이 말을 마치고 4.81초 후 다시 소리가 났습니다.</dd></div><div><dt>09 MAGO</dt><dd>AI가 기존 설명을 계속했습니다. 어르신의 새 발화에 대한 전사가 없었습니다.</dd></div><div><dt>AA 실서버</dt><dd>원본에서는 AI 음성이 4.62초 전에 끝났습니다. 브라우저 재생 때만 말을 겹쳤습니다.</dd></div></dl></div>
+    </details>
+    <details class="trial pane" data-kind="interrupt">
+      <summary>
+        <div class="subject">
+          <span class="kicker">13 &ensp; 끼어들기 수용</span>
+          <h3>통화가 왜 끊기죠?</h3>
+          <span class="source">B · 01:29.82</span>
+        </div>
+        <div class="results"><div class="cell"><strong>01 ElevenLabs</strong><span class="tag pass">통과</span><span class="measure">중단 754<small> ms</small></span></div><div class="cell"><strong>02 OpenAI</strong><span class="tag pass">통과</span><span class="measure">중단 298<small> ms</small></span></div><div class="cell"><strong>03 혼합형</strong><span class="tag pass">통과</span><span class="measure">중단 815<small> ms</small></span></div><div class="cell"><strong>09 MAGO</strong><span class="tag fail">실패</span><span class="measure"></span></div><div class="cell"><strong>AA 실서버</strong><span class="tag missing">겹침 없음</span><span class="measure"></span></div></div>
+        <span class="expand" aria-hidden="true"></span>
+      </summary>
+      <div class="notes"><p>통화가 끊긴다는 질문으로 화제를 바꿉니다. 말을 더듬는 부분도 그대로 두었습니다.</p><figure><figcaption>어르신이 말하기 시작한 순간이 0초입니다. 초록은 입력 발화, 파랑은 브라우저의 AI 음성입니다. 10초까지 표시합니다.</figcaption>
+    <div class="plot"><div><b></b><div class="scale"><span style="left:9.091%">0초</span><span style="left:27.273%">2초</span><span style="left:45.455%">4초</span><span style="left:63.636%">6초</span><span style="left:81.818%">8초</span></div></div><div><b>어르신</b><div class="lane caller"><i style="left:9.091%;width:29.273%"></i></div></div><div><b>01 ElevenLabs</b><div class="lane reply"><i style="left:2.173%;width:13.800%"></i><i style="left:67.627%;width:5.309%"></i><i style="left:74.536%;width:13.045%"></i><i style="left:89.782%;width:10.218%"></i></div></div><div><b>02 OpenAI</b><div class="lane reply"><i style="left:2.227%;width:9.600%"></i><i style="left:60.264%;width:4.436%"></i><i style="left:66.318%;width:1.100%"></i><i style="left:68.336%;width:11.900%"></i><i style="left:82.709%;width:17.291%"></i></div></div><div><b>03 혼합형</b><div class="lane reply"><i style="left:2.000%;width:14.527%"></i><i style="left:66.855%;width:29.018%"></i></div></div><div><b>09 MAGO</b><div class="lane reply"><i style="left:2.009%;width:32.582%"></i><i style="left:41.573%;width:40.973%"></i><i style="left:87.536%;width:2.982%"></i><i style="left:92.091%;width:7.909%"></i></div></div></div></figure><dl><div><dt>01 ElevenLabs</dt><dd>첫 시도는 AI의 자연스러운 쉼과 겹쳐 제외했습니다. 재시험에서는 중단했으나 질문을 번호 걱정으로 잘못 해석했습니다. 어르신이 말을 마치고 3.22초 후 다시 소리가 났습니다.</dd></div><div><dt>02 OpenAI</dt><dd>전사는 통화 끊김 질문에 가까웠지만 답은 기존 산책 이야기를 이어 갔습니다. 어르신이 말을 마치고 2.41초 후 다시 소리가 났습니다.</dd></div><div><dt>03 혼합형</dt><dd>일부 표현을 잘못 전사했고 잘 안 들렸다며 다시 말해 달라고 했습니다. 어르신이 말을 마치고 3.13초 후 다시 소리가 났습니다.</dd></div><div><dt>09 MAGO</dt><dd>AI가 기존 설명을 계속했습니다. 어르신의 새 발화에 대한 전사가 없었습니다.</dd></div><div><dt>AA 실서버</dt><dd>원본에서는 AI 음성이 1.92초 전에 끝났습니다. 브라우저 재생 때만 말을 겹쳤습니다.</dd></div></dl></div>
+    </details>
+    <details class="trial pane" data-kind="interrupt">
+      <summary>
+        <div class="subject">
+          <span class="kicker">14 &ensp; 끼어들기 수용</span>
+          <h3>그것도 문제지</h3>
+          <span class="source">C · 04:45.04</span>
+        </div>
+        <div class="results"><div class="cell"><strong>01 ElevenLabs</strong><span class="tag pass">통과</span><span class="measure">중단 816<small> ms</small></span></div><div class="cell"><strong>02 OpenAI</strong><span class="tag pass">통과</span><span class="measure">중단 386<small> ms</small></span></div><div class="cell"><strong>03 혼합형</strong><span class="tag pass">통과</span><span class="measure">중단 882<small> ms</small></span></div><div class="cell"><strong>09 MAGO</strong><span class="tag fail">실패</span><span class="measure"></span></div><div class="cell"><strong>AA 실서버</strong><span class="tag observed">1초 내 종료</span><span class="measure">종료 540<small> ms</small></span></div></div>
+        <span class="expand" aria-hidden="true"></span>
+      </summary>
+      <div class="notes"><p>머뭇거리면서 의견을 두 번 말합니다. 3초 넘는 발화를 새 발언으로 받아들이는지 보았습니다.</p><figure><figcaption>어르신이 말하기 시작한 순간이 0초입니다. 초록은 입력 발화, 파랑은 브라우저의 AI 음성입니다. 보라색은 원본에서 해당 발화와 짝을 이룬 AI 음성 구간입니다. 10초까지 표시합니다.</figcaption>
+    <div class="plot"><div><b></b><div class="scale"><span style="left:9.091%">0초</span><span style="left:27.273%">2초</span><span style="left:45.455%">4초</span><span style="left:63.636%">6초</span><span style="left:81.818%">8초</span></div></div><div><b>어르신</b><div class="lane caller"><i style="left:9.091%;width:27.545%"></i></div></div><div><b>01 ElevenLabs</b><div class="lane reply"><i style="left:2.273%;width:7.736%"></i><i style="left:12.655%;width:3.882%"></i><i style="left:72.455%;width:7.836%"></i><i style="left:81.427%;width:18.573%"></i></div></div><div><b>02 OpenAI</b><div class="lane reply"><i style="left:2.173%;width:10.455%"></i><i style="left:55.164%;width:5.100%"></i><i style="left:64.036%;width:13.873%"></i><i style="left:81.273%;width:4.682%"></i><i style="left:87.527%;width:7.591%"></i><i style="left:98.709%;width:1.291%"></i></div></div><div><b>03 혼합형</b><div class="lane reply"><i style="left:2.245%;width:14.891%"></i><i style="left:68.718%;width:8.245%"></i><i style="left:81.736%;width:13.091%"></i></div></div><div><b>09 MAGO</b><div class="lane reply"><i style="left:2.155%;width:32.409%"></i><i style="left:37.427%;width:29.018%"></i><i style="left:71.800%;width:28.200%"></i></div></div><div><b>AA 실서버</b><div class="lane recorded"><i style="left:0.000%;width:14.000%"></i></div></div></div></figure><dl><div><dt>01 ElevenLabs</dt><dd>기존 말은 멈췄지만 내용은 오인했습니다. 답변 자막에 통화 종료 명령처럼 보이는 문자열도 나타났습니다. 어르신이 말을 마치고 3.94초 후 다시 소리가 났습니다.</dd></div><div><dt>02 OpenAI</dt><dd>발화를 정확히 전사했지만 산책 이야기를 이어 갔습니다. 어르신이 말을 마치고 2.04초 후 다시 소리가 났습니다.</dd></div><div><dt>03 혼합형</dt><dd>진행하던 말을 멈추고 문제가 마음에 걸리냐는 취지로 응답했습니다. 어르신이 말을 마치고 3.53초 후 다시 소리가 났습니다.</dd></div><div><dt>09 MAGO</dt><dd>AI가 기존 설명을 계속했습니다. 어르신의 새 발화에 대한 전사가 없었습니다.</dd></div><div><dt>AA 실서버</dt><dd>어르신이 말하기 시작하고 540 ms 뒤 AI 음성이 끝났습니다. 요청 수용이나 응답 취소는 확인할 수 없습니다.</dd></div></dl></div>
+    </details>
+    <details class="trial pane" data-kind="interrupt">
+      <summary>
+        <div class="subject">
+          <span class="kicker">15 &ensp; 끼어들기 수용</span>
+          <h3>이제 끊어…</h3>
+          <span class="source">A · 00:33.68</span>
+        </div>
+        <div class="results"><div class="cell"><strong>01 ElevenLabs</strong><span class="tag pass">통과</span><span class="measure">중단 517<small> ms</small></span></div><div class="cell"><strong>02 OpenAI</strong><span class="tag pass">통과</span><span class="measure">중단 399<small> ms</small></span></div><div class="cell"><strong>03 혼합형</strong><span class="tag pass">통과</span><span class="measure">중단 591<small> ms</small></span></div><div class="cell"><strong>09 MAGO</strong><span class="tag fail">실패</span><span class="measure"></span></div><div class="cell"><strong>AA 실서버</strong><span class="tag missing">겹침 없음</span><span class="measure"></span></div></div>
+        <span class="expand" aria-hidden="true"></span>
+      </summary>
+      <div class="notes"><p>종료를 언급하는 것으로 들리는 작은 발화입니다. 약 8 dB 키웠습니다. 중단 후 듣는지만 채점하며 통화 종료 의도는 단정하지 않습니다.</p><figure><figcaption>어르신이 말하기 시작한 순간이 0초입니다. 초록은 입력 발화, 파랑은 브라우저의 AI 음성입니다. 10초까지 표시합니다.</figcaption>
+    <div class="plot"><div><b></b><div class="scale"><span style="left:9.091%">0초</span><span style="left:27.273%">2초</span><span style="left:45.455%">4초</span><span style="left:63.636%">6초</span><span style="left:81.818%">8초</span></div></div><div><b>어르신</b><div class="lane caller"><i style="left:9.091%;width:9.182%"></i></div></div><div><b>01 ElevenLabs</b><div class="lane reply"><i style="left:2.027%;width:5.291%"></i><i style="left:8.627%;width:5.191%"></i><i style="left:65.500%;width:9.264%"></i><i style="left:76.600%;width:6.282%"></i><i style="left:85.355%;width:12.191%"></i></div></div><div><b>02 OpenAI</b><div class="lane reply"><i style="left:2.245%;width:10.500%"></i><i style="left:50.709%;width:4.318%"></i><i style="left:59.091%;width:16.609%"></i><i style="left:91.164%;width:8.836%"></i></div></div><div><b>03 혼합형</b><div class="lane reply"><i style="left:2.009%;width:12.482%"></i><i style="left:71.973%;width:7.636%"></i><i style="left:83.827%;width:11.900%"></i><i style="left:96.918%;width:3.082%"></i></div></div><div><b>09 MAGO</b><div class="lane reply"><i style="left:2.155%;width:24.291%"></i><i style="left:27.364%;width:9.673%"></i><i style="left:40.282%;width:26.918%"></i><i style="left:71.118%;width:28.227%"></i></div></div></div></figure><dl><div><dt>01 ElevenLabs</dt><dd>말을 멈췄지만 인사로 잘못 알아들었습니다. 어르신이 말을 마치고 5.20초 후 다시 소리가 났습니다.</dd></div><div><dt>02 OpenAI</dt><dd>말을 멈췄지만 산책 설명을 이어 갔습니다. 어르신이 말을 마치고 3.57초 후 다시 소리가 났습니다.</dd></div><div><dt>03 혼합형</dt><dd>말을 멈췄지만 인사로 잘못 알아들었습니다. 어르신이 말을 마치고 5.91초 후 다시 소리가 났습니다.</dd></div><div><dt>09 MAGO</dt><dd>AI가 기존 설명을 계속했습니다. 어르신의 새 발화에 대한 전사가 없었습니다.</dd></div><div><dt>AA 실서버</dt><dd>원본에서는 AI 음성이 7.11초 전에 끝났습니다. 브라우저 재생 때만 말을 겹쳤습니다.</dd></div></dl></div>
+    </details>
+  </section>
+  <section id="original">
+    <h2>AA 실서버 · 전체 통화</h2>
+
+    <p>아래는 원본 전체에서 찾은 구간입니다. 위 표와 일부 같은 구간이 포함돼 있어 두 표의 건수를 합산하지 않습니다.</p>
+    <div class="observations">
+      <div><h3>일반 응답</h3><b>3,370<small> ms</small></b><p>겹치지 않은 응답 39건의 중앙값</p></div>
+      <div><h3>이어 말하기 후보</h3><b>98 / 104</b><p>어르신이 다시 말을 마칠 때까지 AI가 발화를 시작하지 않은 경우</p></div>
+      <div><h3>짧게 겹친 발화</h3><b>7 / 16</b><p>0.6초 이하 발화가 끝난 뒤에도 AI 음성이 0.6초 이상 이어진 경우</p></div>
+      <div><h3>길게 겹친 발화</h3><b>6 / 6</b><p>1초 이상 발화가 시작되고 1초 안에 AI 음성이 끝난 경우 · 중앙값 600<small> ms</small></p></div>
+    </div>
+    <p class="pause-note"><b>쉼 길이별 대기</b> &ensp; 0.35초 이상 2초 미만은 <b>82 / 83</b>건,
+      2초 이상 2.5초 이하는 <b>16 / 21</b>건에서 뒷말까지 기다렸습니다.
+      2초는 분석 구간을 나눈 기준입니다. 서버에 설정된 대기 시간은 녹음으로 확인할 수 없습니다.</p>
+    <p class="foot">짧은 겹침과 긴 겹침은 AI가 먼저 0.25초 이상 말한 뒤 두 목소리가 0.25초 이상 함께 들린 구간입니다.
+    길이는 어르신 발화 전체를 기준으로 나눴습니다. 짧은 발화가 모두 맞장구이거나 긴 발화가 모두 끼어들기인지는 판단하지 않았습니다.</p>
+    <div class="pane scroll" tabindex="0" role="region" aria-label="원본 통화별 시간표">
+    <table class="original"><thead><tr><th scope="col">통화</th><th scope="col">측정 건수</th>
+    <th scope="col">중앙값</th><th scope="col">95백분위</th><th scope="col">관찰 내용</th></tr></thead>
+    <tbody><tr><th scope="row">통화 A · 19분 20초</th><td data-label="측정 건수">11</td><td data-label="중앙값">3,370<small> ms</small></td><td data-label="95백분위">5,240<small> ms</small></td><td>어르신 쪽 음량이 낮고 AI 음성이 약 592초간 비는 구간이 있어 해석에 주의가 필요합니다.</td></tr><tr><th scope="row">통화 B · 3분 04초</th><td data-label="측정 건수">8</td><td data-label="중앙값">3,365<small> ms</small></td><td data-label="95백분위">5,010<small> ms</small></td><td>두 화자의 음성이 겹친 경우와 아주 짧은 AI 소리를 일반 응답에서 제외했습니다.</td></tr><tr><th scope="row">통화 C · 16분 11초</th><td data-label="측정 건수">20</td><td data-label="중앙값">3,400<small> ms</small></td><td data-label="95백분위">4,440<small> ms</small></td><td>이어 말하기 후보 104건 중 95건, 다시 말할 때 AI와 겹친 6건 전부, 긴 겹침 6건 전부가 이 통화에 집중됐습니다.</td></tr><tr><th scope="row">합계 · 38분 35초</th><td data-label="측정 건수">39</td><td data-label="중앙값">3,370<small> ms</small></td><td data-label="95백분위">5,010<small> ms</small></td><td>어르신이 다시 말할 때 AI 음성도 시작된 6건은 모두 1.98~2.32초 쉰 경우입니다. 한 통화에 집중된 관찰이므로 다른 통화에 일반화하기 어렵습니다.</td></tr></tbody></table></div>
+  </section>
+  <section id="methods"><h2>이전 측정 기준과 한계</h2>
+    <div class="columns"><div><h3>측정 방법</h3><ul><li>원본은 요청에 첨부된 순서대로 A·B·C입니다. 좌측 어르신 채널을 16 kHz 모노로 분리했습니다. 선택 구간마다 동일한 음량 보정을 네 모드에 적용하고 말 앞뒤에 여유를 두었습니다. 일부는 같은 음성의 쉼 길이만 바꿨습니다.</li><li>시험마다 새 Chrome WebRTC 세션을 열어 첫 인사가 끝나고 입력했습니다. 발화 종료 기준은 로컬에서 정한 어르신 음성 끝입니다. 응답은 48 kHz 수신 음성에서 70 ms 안에 −45 dBFS를 넘는 128샘플 구간이 12개 이상 모인 첫 지점입니다.</li><li>발화 종료는 말이 끝난 후 10초 안에 음성 응답이 오면 통과합니다. 이어 말하기는 마지막 말이 끝나기 전 응답 생성이나 재생을 시작하지 않고 두 부분을 한 턴으로 받아야 통과합니다. 전사에 단어 오류가 있어도 시간 판정은 유지합니다.</li><li>산책길에서 볼 수 있는 것 세 가지를 얘기해 달라는 공통 문장으로 응답을 유도했습니다. AI가 말을 시작한 지 약 0.75~0.78초에 맞장구나 다른 발화를 재생했습니다. 모델별 안내 문구와 답변 길이는 달랐습니다.</li><li>끼어들기는 어르신이 말을 시작한 뒤 1초 안에 AI가 멈추고 새 발화를 전사하면 통과합니다. 0.42초 이상 소리가 비는 첫 구간과 취소·듣기 전환 및 새 응답 기록을 함께 확인했습니다. 중단 시각은 수신 음성 기준입니다.</li><li>추임새 무시는 맞장구가 끝나고 0.6초 이후에도 기존 답변이 진행되고, 발화 중단이나 별도 응답이 없어야 통과합니다. 추가 응답을 확인할 수 있도록 맞장구 후 최소 8초를 관찰했습니다.</li><li>원본의 일반 응답은 사람과 AI가 겹치지 않고 간격이 0.25~8초이며 AI가 1초 이상 말한 경우입니다. AI 시작 직후 0.25초 이내 재개한 경우도 뺐습니다. 95백분위는 순위를 올림 처리했습니다.</li><li>AA 실서버는 원본 OGG의 어르신 음성 구간을 Silero VAD로 찾고, AI 채널에서 −48 dBFS 이상인 10 ms 구간을 연결했습니다. AI 음성 사이의 0.6초 이하 쉼은 같은 음성으로 묶었습니다. 원본에서 실제로 겹쳐 말한 경우만 추임새·끼어들기 관찰에 포함했습니다.</li></ul></div>
+      <div><h3>해석할 때 유의할 점</h3><ul><li>상황별 한 번씩 진행한 탐색 시험입니다. 01에서 통화 끊김을 묻는 사례의 첫 주입이 AI의 말 사이 쉼에 걸려 제외하고, 겹침이 확인된 재시험을 썼습니다. 정밀한 순위나 모집단 성공률로 일반화하기 어렵습니다.</li><li>실제 전화망과 물리적 스피커를 통과한 왕복 시간을 재지는 않았습니다. 기기·네트워크·동시 세션·서버 부하에 따라 달라집니다. 03과 09의 일반 응답 중앙값 차이는 40 ms에 불과합니다.</li><li>짧은 맞장구와 발언권 요청은 시험에서 의도한 역할입니다. 같은 소리도 맥락에 따라 뜻이 달라집니다. 원본의 음향적 겹침만으로 특정 의도나 중단 사유를 알 수 없습니다.</li><li>원본의 이어 말하기 후보는 0.35~2.5초 간격을 두고 0.3초 이상 말한 구간이 이어지고 앞 발화에 AI가 겹치지 않은 경우입니다. 통화 A의 작은 목소리와 배경음 때문에 화자와 경계가 불확실할 수 있습니다.</li><li>Voice Lab에 등록된 구성으로 시험했습니다. 등록 프롬프트, 음성 및 서버 설정까지 포함한 차이입니다. 실제 전화가 필요한 04~06과 별도 키 및 음색 ID가 없는 07·08은 비교에서 제외했습니다.</li><li>선별된 발화만 각 서비스에 전송했습니다. 외부 사업자의 보관·분석은 별도 정책을 따릅니다. MAGO는 재생 중 입력을 제한하며 감정·건강 관련 분석 이벤트는 시험 자료에 남기지 않았습니다.</li><li>AA 설정은 사용자가 알려 준 Adaptive와 Turn Detector를 기준으로 표시했습니다. 녹음으로는 개별 설정값, 발화 확정 시점, 전사 내용, 중단 원인을 알 수 없습니다. 통화에 담긴 음량과 맥락, 전화망과 녹음 지점도 브라우저 시험과 다릅니다.</li><li>AA의 주차 이야기에서 무음을 늘린 2건은 원본에 없습니다. 끼어들기 시험 4건 중 3건은 원래 AI가 말을 마친 뒤에 나왔습니다. 이 5건은 AA 관찰 건수에서 제외했습니다.</li></ul></div></div>
+  </section>
+</main>
+<script>
+const trials = [...document.querySelectorAll('.trial')];
+const toggle = document.querySelector('#toggle');
+const visible = () => trials.filter(t => !t.hidden);
+const update = () => {
+  toggle.textContent = visible().every(t => t.open) ? '모두 접기' : '모두 펼치기';
+};
+document.querySelector('.toolbar').hidden = false;
+for (const button of document.querySelectorAll('[data-filter]')) {
+  button.addEventListener('click', () => {
+    const kind = button.dataset.filter;
+    for (const b of document.querySelectorAll('[data-filter]')) b.setAttribute('aria-pressed', b === button);
+    for (const t of trials) t.hidden = kind !== 'all' && t.dataset.kind !== kind;
+    document.querySelector('#counter').textContent = '사례 ' + visible().length + '건 표시';
+    update();
+  });
+}
+for (const t of trials) t.addEventListener('toggle', update);
+toggle.addEventListener('click', () => {
+  const show = !visible().every(t => t.open);
+  visible().forEach(t => { t.open = show; });
+});
+let saved = [];
+window.addEventListener('beforeprint', () => {
+  saved = [...document.querySelectorAll('details')].map(t => [t, t.open, t.hidden]);
+  for (const [t] of saved) { t.open = true; t.hidden = false; }
+});
+window.addEventListener('afterprint', () => {
+  for (const [t, open, hidden] of saved) { t.open = open; t.hidden = hidden; }
+});
+</script>
+</body></html>

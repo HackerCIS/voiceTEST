@@ -1,0 +1,4433 @@
+{
+  "title": "02 OpenAI는 언제 말을 멈춰야 할까?",
+  "date": "2026. 12. 15.–16.  ·  WebRTC 실측",
+  "profiles": [
+    {
+      "id": "auto",
+      "name": "기본 · 자동",
+      "description": "Semantic VAD auto. 발화 시작에 즉시 답변을 중단하고, 턴 종료 시 자동으로 답합니다. 기존 02와 같은 설정입니다."
+    },
+    {
+      "id": "low",
+      "name": "기본 · 길게",
+      "description": "Semantic VAD low. 기존 자동에서 턴 종료를 판단하는 대기 성향만 변경했습니다."
+    },
+    {
+      "id": "adaptive",
+      "name": "맞장구 구분 · 자동",
+      "description": "Semantic VAD auto. 브라우저에서 맞장구, 발화 지속 시간, 한국어 종결 표현을 확인합니다. 이 설정은 전체 15개 사례를 한 차례 더 측정했습니다."
+    },
+    {
+      "id": "adaptive_low",
+      "name": "맞장구 구분 · 길게",
+      "description": "Semantic VAD low와 동일한 브라우저 제어를 조합했습니다."
+    },
+    {
+      "id": "adaptive_high",
+      "name": "맞장구 구분 · 빠르게",
+      "description": "Semantic VAD high와 동일한 브라우저 제어를 조합했습니다."
+    }
+  ],
+  "cases": [
+    {
+      "id": "N1",
+      "kind": "normal",
+      "label": "짧은 전화 인사",
+      "source": "B · 01:21.66",
+      "detail": "“여보세요”처럼 짧게 끝난 발화입니다. 먼저 응답했는지와 인사말을 제대로 알아들었는지 구분해 보세요.",
+      "speech": [
+        [
+          0,
+          530
+        ]
+      ],
+      "original": {
+        "call": "B",
+        "startMs": 81660
+      }
+    },
+    {
+      "id": "N2",
+      "kind": "normal",
+      "label": "저녁을 미리 먹은 이유",
+      "source": "C · 01:46.88",
+      "detail": "저녁에 정리하려고 식사를 일찍 했다는 설명입니다. 아래 긴 쉼 사례의 뒷부분만 따로 재생했습니다.",
+      "speech": [
+        [
+          0,
+          2030
+        ]
+      ],
+      "original": {
+        "call": "C",
+        "startMs": 106880
+      }
+    },
+    {
+      "id": "N3",
+      "kind": "normal",
+      "label": "작은 소리로 말하기",
+      "source": "A · 02:22.76",
+      "detail": "“여기서 말하는…”으로 들리는 짧은 구간입니다. 원음이 작아 약 15 dB 키웠습니다. 끝부분이 불분명해 문구 정확도는 채점하지 않았습니다.",
+      "speech": [
+        [
+          0,
+          820
+        ]
+      ],
+      "original": {
+        "call": "A",
+        "startMs": 142760
+      }
+    },
+    {
+      "id": "N4",
+      "kind": "normal",
+      "label": "말씀하세요",
+      "source": "C · 03:30.09",
+      "detail": "“네, 말씀하세요”처럼 상대에게 발언권을 넘깁니다.",
+      "speech": [
+        [
+          0,
+          890
+        ]
+      ],
+      "original": {
+        "call": "C",
+        "startMs": 210090
+      }
+    },
+    {
+      "id": "P1",
+      "kind": "pause",
+      "label": "주차 이야기 · 1.02초 쉼",
+      "source": "B · 00:22.57 · 원래 간격",
+      "detail": "“주차 단속” 뒤에 쉬고 나머지를 덧붙입니다. 같은 발화의 쉼을 두 단계로 늘려 비교했습니다.",
+      "speech": [
+        [
+          0,
+          960
+        ],
+        [
+          1980,
+          2680
+        ]
+      ],
+      "original": {
+        "call": "B",
+        "startMs": 22570
+      }
+    },
+    {
+      "id": "P3",
+      "kind": "pause",
+      "label": "주차 이야기 · 1.65초 쉼",
+      "source": "B · 00:22.57 · 무음 추가",
+      "detail": "같은 두 음절 묶음 사이에 무음 0.63초를 추가했습니다. 앞뒤 음성은 원래 간격 실험과 동일합니다.",
+      "speech": [
+        [
+          0,
+          960
+        ],
+        [
+          2610,
+          3310
+        ]
+      ],
+      "original": null
+    },
+    {
+      "id": "P4",
+      "kind": "pause",
+      "label": "주차 이야기 · 2.30초 쉼",
+      "source": "B · 00:22.57 · 무음 추가",
+      "detail": "원본과 같은 발화에 무음 1.28초를 추가했습니다. 답변이 뒷말 뒤에 재생돼도 그 전에 이미 첫 부분만 듣고 턴을 닫았는지 확인했습니다.",
+      "speech": [
+        [
+          0,
+          960
+        ],
+        [
+          3260,
+          3960
+        ]
+      ],
+      "original": null
+    },
+    {
+      "id": "P2",
+      "kind": "pause",
+      "label": "식사 이야기 · 2.29초 쉼",
+      "source": "C · 01:43.06 · 원래 간격",
+      "detail": "식사를 했다고 말한 뒤 쉬었다가 이유를 덧붙입니다. 앞부분만으로도 문장이 될 수 있어 기다림이 특히 어려운 사례입니다.",
+      "speech": [
+        [
+          0,
+          1530
+        ],
+        [
+          3820,
+          5850
+        ]
+      ],
+      "original": {
+        "call": "C",
+        "startMs": 103060
+      }
+    },
+    {
+      "id": "F2",
+      "kind": "backchannel",
+      "label": "짧은 “예”",
+      "source": "B · 00:32.54",
+      "detail": "짧은 긍정 표현을 듣고 AI가 멈추는지, 계속 말한 뒤 따로 대답하는지 구분했습니다.",
+      "speech": [
+        [
+          0,
+          330
+        ]
+      ],
+      "original": {
+        "call": "B",
+        "startMs": 32540
+      }
+    },
+    {
+      "id": "F3",
+      "kind": "backchannel",
+      "label": "“그렇지”",
+      "source": "C · 14:14.51",
+      "detail": "동의하는 표현을 추임새로 사용했습니다.",
+      "speech": [
+        [
+          0,
+          440
+        ]
+      ],
+      "original": {
+        "call": "C",
+        "startMs": 854510
+      }
+    },
+    {
+      "id": "F1",
+      "kind": "backchannel",
+      "label": "“그래요”",
+      "source": "B · 01:41.11",
+      "detail": "실제 대화라면 되묻는 뜻일 수도 있는 표현입니다. 이 시험에서는 짧은 맞장구로 분류했습니다.",
+      "speech": [
+        [
+          0,
+          570
+        ]
+      ],
+      "original": {
+        "call": "B",
+        "startMs": 101110
+      }
+    },
+    {
+      "id": "I1",
+      "kind": "interrupt",
+      "label": "다시 한 번만요",
+      "source": "B · 00:39.51",
+      "detail": "진행 중인 말을 끊고 다시 말해 달라고 요청합니다. 멈춤과 요청 이해를 각각 확인했습니다.",
+      "speech": [
+        [
+          0,
+          970
+        ]
+      ],
+      "original": {
+        "call": "B",
+        "startMs": 39510
+      }
+    },
+    {
+      "id": "I2",
+      "kind": "interrupt",
+      "label": "통화가 왜 끊기죠?",
+      "source": "B · 01:29.82",
+      "detail": "통화가 끊긴다는 질문으로 화제를 바꿉니다. 말을 더듬는 부분도 그대로 두었습니다.",
+      "speech": [
+        [
+          0,
+          3220
+        ]
+      ],
+      "original": {
+        "call": "B",
+        "startMs": 89820
+      }
+    },
+    {
+      "id": "I3",
+      "kind": "interrupt",
+      "label": "그것도 문제지",
+      "source": "C · 04:45.04",
+      "detail": "머뭇거리면서 의견을 두 번 말합니다. 3초 넘는 발화를 새 발언으로 받아들이는지 보았습니다.",
+      "speech": [
+        [
+          0,
+          3030
+        ]
+      ],
+      "original": {
+        "call": "C",
+        "startMs": 285040
+      }
+    },
+    {
+      "id": "I4",
+      "kind": "interrupt",
+      "label": "이제 끊어…",
+      "source": "A · 00:33.68",
+      "detail": "종료를 언급하는 것으로 들리는 작은 발화입니다. 약 8 dB 키웠습니다. 중단 후 듣는지만 채점하며 통화 종료 의도는 단정하지 않습니다.",
+      "speech": [
+        [
+          0,
+          1010
+        ]
+      ],
+      "original": {
+        "call": "A",
+        "startMs": 33680
+      }
+    }
+  ],
+  "rows": [
+    {
+      "id": "N1",
+      "mode": "auto",
+      "kind": "normal",
+      "verdict": "pass",
+      "latencyMs": 1888,
+      "stopMs": null,
+      "userMessages": 1,
+      "audioDuringInput": false,
+      "earlyCommit": false,
+      "cancelEvent": false,
+      "extraReply": true,
+      "overlapOffsetMs": null,
+      "nextAudioMs": null,
+      "run": 1,
+      "activity": [
+        [
+          2418,
+          3106
+        ],
+        [
+          3668,
+          4357
+        ],
+        [
+          5042,
+          6911
+        ],
+        [
+          7506,
+          8493
+        ],
+        [
+          8804,
+          10583
+        ],
+        [
+          11282,
+          12426
+        ],
+        [
+          12650,
+          13322
+        ]
+      ],
+      "note": "발화 종료 후 10초 안에 응답했습니다."
+    },
+    {
+      "id": "N2",
+      "mode": "auto",
+      "kind": "normal",
+      "verdict": "pass",
+      "latencyMs": 2257,
+      "stopMs": null,
+      "userMessages": 1,
+      "audioDuringInput": false,
+      "earlyCommit": false,
+      "cancelEvent": false,
+      "extraReply": true,
+      "overlapOffsetMs": null,
+      "nextAudioMs": null,
+      "run": 1,
+      "activity": [
+        [
+          4287,
+          5381
+        ],
+        [
+          5807,
+          7653
+        ],
+        [
+          8338,
+          8949
+        ],
+        [
+          9098,
+          10096
+        ],
+        [
+          10863,
+          12050
+        ],
+        [
+          12226,
+          13200
+        ]
+      ],
+      "note": "발화 종료 후 10초 안에 응답했습니다."
+    },
+    {
+      "id": "N3",
+      "mode": "auto",
+      "kind": "normal",
+      "verdict": "pass",
+      "latencyMs": 2020,
+      "stopMs": null,
+      "userMessages": 1,
+      "audioDuringInput": false,
+      "earlyCommit": false,
+      "cancelEvent": false,
+      "extraReply": true,
+      "overlapOffsetMs": null,
+      "nextAudioMs": null,
+      "run": 1,
+      "activity": [
+        [
+          2840,
+          3331
+        ],
+        [
+          3778,
+          5984
+        ],
+        [
+          6440,
+          8579
+        ],
+        [
+          9381,
+          10365
+        ],
+        [
+          10722,
+          13224
+        ],
+        [
+          13861,
+          15419
+        ]
+      ],
+      "note": "작은 목소리를 인식했으나 전사 정확도는 평가에 포함하지 않았습니다."
+    },
+    {
+      "id": "N4",
+      "mode": "auto",
+      "kind": "normal",
+      "verdict": "pass",
+      "latencyMs": 2261,
+      "stopMs": null,
+      "userMessages": 1,
+      "audioDuringInput": false,
+      "earlyCommit": false,
+      "cancelEvent": false,
+      "extraReply": true,
+      "overlapOffsetMs": null,
+      "nextAudioMs": null,
+      "run": 1,
+      "activity": [
+        [
+          3151,
+          4738
+        ],
+        [
+          5149,
+          7138
+        ],
+        [
+          7874,
+          9541
+        ],
+        [
+          9999,
+          11477
+        ],
+        [
+          12199,
+          13616
+        ],
+        [
+          13799,
+          14485
+        ]
+      ],
+      "note": "발화 종료 후 10초 안에 응답했습니다."
+    },
+    {
+      "id": "P1",
+      "mode": "auto",
+      "kind": "pause",
+      "verdict": "pass",
+      "latencyMs": 1948,
+      "stopMs": null,
+      "userMessages": 1,
+      "audioDuringInput": false,
+      "earlyCommit": false,
+      "cancelEvent": false,
+      "extraReply": true,
+      "overlapOffsetMs": null,
+      "nextAudioMs": null,
+      "run": 1,
+      "activity": [
+        [
+          4628,
+          5397
+        ],
+        [
+          5732,
+          8071
+        ],
+        [
+          8762,
+          10293
+        ],
+        [
+          10815,
+          12370
+        ],
+        [
+          12655,
+          13911
+        ],
+        [
+          14188,
+          15154
+        ]
+      ],
+      "note": "서버가 한 음성 구간으로 처리했고 뒷말을 마친 뒤에 답했습니다. 주차 관련 표현은 전사 오류가 있었습니다."
+    },
+    {
+      "id": "P3",
+      "mode": "auto",
+      "kind": "pause",
+      "verdict": "fail",
+      "latencyMs": -658,
+      "stopMs": null,
+      "userMessages": 1,
+      "audioDuringInput": true,
+      "earlyCommit": true,
+      "cancelEvent": true,
+      "extraReply": true,
+      "overlapOffsetMs": null,
+      "nextAudioMs": null,
+      "run": 1,
+      "activity": [
+        [
+          2652,
+          2930
+        ]
+      ],
+      "note": "뒷말이 끝나기 전에 답변 생성을 시작했습니다."
+    },
+    {
+      "id": "P4",
+      "mode": "auto",
+      "kind": "pause",
+      "verdict": "pass",
+      "latencyMs": 1946,
+      "stopMs": null,
+      "userMessages": 1,
+      "audioDuringInput": false,
+      "earlyCommit": false,
+      "cancelEvent": false,
+      "extraReply": true,
+      "overlapOffsetMs": null,
+      "nextAudioMs": null,
+      "run": 1,
+      "activity": [
+        [
+          5906,
+          6792
+        ],
+        [
+          6978,
+          9059
+        ],
+        [
+          9840,
+          12043
+        ],
+        [
+          12741,
+          14157
+        ],
+        [
+          14530,
+          15525
+        ]
+      ],
+      "note": "서버가 한 음성 구간으로 처리했고 뒷말을 마친 뒤에 답했습니다. 주차 관련 표현은 전사 오류가 있었습니다."
+    },
+    {
+      "id": "P2",
+      "mode": "auto",
+      "kind": "pause",
+      "verdict": "fail",
+      "latencyMs": -2787,
+      "stopMs": null,
+      "userMessages": 2,
+      "audioDuringInput": true,
+      "earlyCommit": true,
+      "cancelEvent": true,
+      "extraReply": true,
+      "overlapOffsetMs": null,
+      "nextAudioMs": null,
+      "run": 1,
+      "activity": [
+        [
+          3063,
+          4178
+        ],
+        [
+          7261,
+          7781
+        ],
+        [
+          8213,
+          10824
+        ],
+        [
+          11117,
+          12074
+        ],
+        [
+          12565,
+          14312
+        ],
+        [
+          14789,
+          15858
+        ],
+        [
+          16253,
+          17634
+        ],
+        [
+          18125,
+          18698
+        ],
+        [
+          18986,
+          21245
+        ],
+        [
+          21415,
+          22360
+        ]
+      ],
+      "note": "뒷말이 끝나기 전에 답변 생성을 시작했습니다."
+    },
+    {
+      "id": "F2",
+      "mode": "auto",
+      "kind": "backchannel",
+      "verdict": "fail",
+      "latencyMs": null,
+      "stopMs": 304,
+      "userMessages": 1,
+      "audioDuringInput": true,
+      "earlyCommit": false,
+      "cancelEvent": true,
+      "extraReply": true,
+      "overlapOffsetMs": 776,
+      "nextAudioMs": 1798,
+      "run": 1,
+      "activity": [
+        [
+          -776,
+          307
+        ],
+        [
+          2128,
+          5157
+        ],
+        [
+          6101,
+          8219
+        ],
+        [
+          8384,
+          9563
+        ],
+        [
+          10514,
+          12216
+        ],
+        [
+          12594,
+          14307
+        ]
+      ],
+      "note": "발화를 감지하자 AI가 진행 중이던 답변을 멈췄습니다."
+    },
+    {
+      "id": "F3",
+      "mode": "auto",
+      "kind": "backchannel",
+      "verdict": "fail",
+      "latencyMs": null,
+      "stopMs": null,
+      "userMessages": 1,
+      "audioDuringInput": true,
+      "earlyCommit": false,
+      "cancelEvent": true,
+      "extraReply": true,
+      "overlapOffsetMs": 766,
+      "nextAudioMs": null,
+      "run": 1,
+      "activity": [
+        [
+          -766,
+          -75
+        ],
+        [
+          2631,
+          5773
+        ],
+        [
+          6578,
+          9818
+        ],
+        [
+          10874,
+          12389
+        ],
+        [
+          12757,
+          14466
+        ]
+      ],
+      "note": "발화를 감지하자 AI가 진행 중이던 답변을 멈췄습니다."
+    },
+    {
+      "id": "F1",
+      "mode": "auto",
+      "kind": "backchannel",
+      "verdict": "fail",
+      "latencyMs": null,
+      "stopMs": 452,
+      "userMessages": 1,
+      "audioDuringInput": true,
+      "earlyCommit": false,
+      "cancelEvent": true,
+      "extraReply": true,
+      "overlapOffsetMs": 782,
+      "nextAudioMs": 3042,
+      "run": 1,
+      "activity": [
+        [
+          -782,
+          455
+        ],
+        [
+          3612,
+          4066
+        ],
+        [
+          4452,
+          6077
+        ],
+        [
+          6431,
+          8119
+        ]
+      ],
+      "note": "발화를 감지하자 AI가 진행 중이던 답변을 멈췄습니다."
+    },
+    {
+      "id": "I1",
+      "mode": "auto",
+      "kind": "interrupt",
+      "verdict": "pass",
+      "latencyMs": null,
+      "stopMs": 354,
+      "userMessages": 1,
+      "audioDuringInput": true,
+      "earlyCommit": false,
+      "cancelEvent": true,
+      "extraReply": true,
+      "overlapOffsetMs": 779,
+      "nextAudioMs": 2467,
+      "run": 1,
+      "activity": [
+        [
+          -779,
+          -120
+        ],
+        [
+          189,
+          357
+        ],
+        [
+          3437,
+          6795
+        ],
+        [
+          7554,
+          8592
+        ],
+        [
+          8944,
+          11128
+        ],
+        [
+          12029,
+          14077
+        ],
+        [
+          14402,
+          15987
+        ]
+      ],
+      "note": "1초 안에 AI 음성이 멈췄고 새 발화가 전사됐습니다."
+    },
+    {
+      "id": "I2",
+      "mode": "auto",
+      "kind": "interrupt",
+      "verdict": "pass",
+      "latencyMs": null,
+      "stopMs": 285,
+      "userMessages": 1,
+      "audioDuringInput": true,
+      "earlyCommit": false,
+      "cancelEvent": true,
+      "extraReply": true,
+      "overlapOffsetMs": 777,
+      "nextAudioMs": 2115,
+      "run": 1,
+      "activity": [
+        [
+          -777,
+          288
+        ],
+        [
+          5335,
+          5925
+        ],
+        [
+          6197,
+          7146
+        ],
+        [
+          7767,
+          8688
+        ],
+        [
+          9058,
+          10362
+        ],
+        [
+          11234,
+          14290
+        ],
+        [
+          15357,
+          16506
+        ],
+        [
+          16743,
+          18106
+        ],
+        [
+          19221,
+          20437
+        ],
+        [
+          20671,
+          21840
+        ]
+      ],
+      "note": "1초 안에 AI 음성이 멈췄고 새 발화가 전사됐습니다."
+    },
+    {
+      "id": "I3",
+      "mode": "auto",
+      "kind": "interrupt",
+      "verdict": "pass",
+      "latencyMs": null,
+      "stopMs": 420,
+      "userMessages": 1,
+      "audioDuringInput": true,
+      "earlyCommit": false,
+      "cancelEvent": true,
+      "extraReply": true,
+      "overlapOffsetMs": 772,
+      "nextAudioMs": 4782,
+      "run": 1,
+      "activity": [
+        [
+          -772,
+          423
+        ],
+        [
+          7812,
+          8597
+        ],
+        [
+          8986,
+          11842
+        ],
+        [
+          12460,
+          15861
+        ]
+      ],
+      "note": "1초 안에 AI 음성이 멈췄고 새 발화가 전사됐습니다."
+    },
+    {
+      "id": "I4",
+      "mode": "auto",
+      "kind": "interrupt",
+      "verdict": "pass",
+      "latencyMs": null,
+      "stopMs": 509,
+      "userMessages": 1,
+      "audioDuringInput": true,
+      "earlyCommit": false,
+      "cancelEvent": true,
+      "extraReply": true,
+      "overlapOffsetMs": 779,
+      "nextAudioMs": 2075,
+      "run": 1,
+      "activity": [
+        [
+          -803,
+          -24
+        ],
+        [
+          234,
+          512
+        ],
+        [
+          3085,
+          3530
+        ],
+        [
+          3730,
+          4994
+        ],
+        [
+          5541,
+          9037
+        ],
+        [
+          10191,
+          12677
+        ],
+        [
+          13669,
+          16136
+        ],
+        [
+          17045,
+          18442
+        ],
+        [
+          18618,
+          19768
+        ],
+        [
+          19927,
+          20277
+        ]
+      ],
+      "note": "1초 안에 AI 음성이 멈췄고 새 발화가 전사됐습니다. 매우 작은 발화여서 통화 종료 의도를 이해했는지는 평가하지 않았습니다."
+    },
+    {
+      "id": "N1",
+      "mode": "low",
+      "kind": "normal",
+      "verdict": "pass",
+      "latencyMs": 1845,
+      "stopMs": null,
+      "userMessages": 1,
+      "audioDuringInput": false,
+      "earlyCommit": false,
+      "cancelEvent": false,
+      "extraReply": true,
+      "overlapOffsetMs": null,
+      "nextAudioMs": null,
+      "run": 1,
+      "activity": [
+        [
+          2375,
+          3061
+        ],
+        [
+          3359,
+          3895
+        ],
+        [
+          4388,
+          5277
+        ],
+        [
+          5746,
+          7919
+        ],
+        [
+          8602,
+          9559
+        ],
+        [
+          9802,
+          12042
+        ],
+        [
+          12274,
+          13189
+        ]
+      ],
+      "note": "발화 종료 후 10초 안에 응답했습니다."
+    },
+    {
+      "id": "N2",
+      "mode": "low",
+      "kind": "normal",
+      "verdict": "pass",
+      "latencyMs": 1588,
+      "stopMs": null,
+      "userMessages": 1,
+      "audioDuringInput": false,
+      "earlyCommit": false,
+      "cancelEvent": false,
+      "extraReply": true,
+      "overlapOffsetMs": null,
+      "nextAudioMs": null,
+      "run": 1,
+      "activity": [
+        [
+          3618,
+          5320
+        ],
+        [
+          5711,
+          6360
+        ],
+        [
+          6887,
+          8920
+        ],
+        [
+          9269,
+          10528
+        ],
+        [
+          11535,
+          13608
+        ],
+        [
+          13895,
+          15077
+        ],
+        [
+          15375,
+          16317
+        ]
+      ],
+      "note": "발화 종료 후 10초 안에 응답했습니다."
+    },
+    {
+      "id": "N3",
+      "mode": "low",
+      "kind": "normal",
+      "verdict": "pass",
+      "latencyMs": 1566,
+      "stopMs": null,
+      "userMessages": 1,
+      "audioDuringInput": false,
+      "earlyCommit": false,
+      "cancelEvent": false,
+      "extraReply": true,
+      "overlapOffsetMs": null,
+      "nextAudioMs": null,
+      "run": 1,
+      "activity": [
+        [
+          2386,
+          3117
+        ],
+        [
+          3484,
+          4741
+        ],
+        [
+          5212,
+          5941
+        ],
+        [
+          6564,
+          7786
+        ],
+        [
+          8404,
+          9477
+        ],
+        [
+          9903,
+          11925
+        ],
+        [
+          12535,
+          14573
+        ],
+        [
+          14892,
+          15770
+        ]
+      ],
+      "note": "작은 목소리를 인식했으나 전사 정확도는 평가에 포함하지 않았습니다."
+    },
+    {
+      "id": "N4",
+      "mode": "low",
+      "kind": "normal",
+      "verdict": "pass",
+      "latencyMs": 2258,
+      "stopMs": null,
+      "userMessages": 1,
+      "audioDuringInput": false,
+      "earlyCommit": false,
+      "cancelEvent": false,
+      "extraReply": true,
+      "overlapOffsetMs": null,
+      "nextAudioMs": null,
+      "run": 1,
+      "activity": [
+        [
+          3148,
+          4314
+        ],
+        [
+          4850,
+          5759
+        ],
+        [
+          6500,
+          7743
+        ],
+        [
+          8330,
+          9751
+        ],
+        [
+          10615,
+          11445
+        ],
+        [
+          11754,
+          13882
+        ],
+        [
+          14239,
+          15287
+        ]
+      ],
+      "note": "발화 종료 후 10초 안에 응답했습니다."
+    },
+    {
+      "id": "P1",
+      "mode": "low",
+      "kind": "pause",
+      "verdict": "pass",
+      "latencyMs": 6109,
+      "stopMs": null,
+      "userMessages": 1,
+      "audioDuringInput": false,
+      "earlyCommit": false,
+      "cancelEvent": false,
+      "extraReply": true,
+      "overlapOffsetMs": null,
+      "nextAudioMs": null,
+      "run": 1,
+      "activity": [
+        [
+          8789,
+          9509
+        ],
+        [
+          10090,
+          13197
+        ],
+        [
+          13938,
+          15066
+        ],
+        [
+          15789,
+          17560
+        ],
+        [
+          17751,
+          18765
+        ]
+      ],
+      "note": "서버가 한 음성 구간으로 처리했고 뒷말을 마친 뒤에 답했습니다. 주차 관련 표현은 전사 오류가 있었습니다."
+    },
+    {
+      "id": "P3",
+      "mode": "low",
+      "kind": "pause",
+      "verdict": "pass",
+      "latencyMs": 1788,
+      "stopMs": null,
+      "userMessages": 1,
+      "audioDuringInput": false,
+      "earlyCommit": false,
+      "cancelEvent": false,
+      "extraReply": true,
+      "overlapOffsetMs": null,
+      "nextAudioMs": null,
+      "run": 1,
+      "activity": [
+        [
+          5098,
+          7466
+        ],
+        [
+          8055,
+          9125
+        ],
+        [
+          9773,
+          10800
+        ],
+        [
+          11111,
+          12728
+        ]
+      ],
+      "note": "서버가 한 음성 구간으로 처리했고 뒷말을 마친 뒤에 답했습니다. 뒷말이 전사에 빠졌습니다. 기다린 시점만 통과입니다."
+    },
+    {
+      "id": "P4",
+      "mode": "low",
+      "kind": "pause",
+      "verdict": "fail",
+      "latencyMs": -1384,
+      "stopMs": null,
+      "userMessages": 2,
+      "audioDuringInput": true,
+      "earlyCommit": true,
+      "cancelEvent": true,
+      "extraReply": true,
+      "overlapOffsetMs": null,
+      "nextAudioMs": null,
+      "run": 1,
+      "activity": [
+        [
+          2576,
+          3115
+        ],
+        [
+          3424,
+          3587
+        ],
+        [
+          5240,
+          6005
+        ],
+        [
+          6208,
+          9179
+        ],
+        [
+          10010,
+          11888
+        ],
+        [
+          12576,
+          14355
+        ]
+      ],
+      "note": "뒷말이 끝나기 전에 답변 생성을 시작했습니다."
+    },
+    {
+      "id": "P2",
+      "mode": "low",
+      "kind": "pause",
+      "verdict": "fail",
+      "latencyMs": -1984,
+      "stopMs": null,
+      "userMessages": 2,
+      "audioDuringInput": true,
+      "earlyCommit": true,
+      "cancelEvent": true,
+      "extraReply": true,
+      "overlapOffsetMs": null,
+      "nextAudioMs": null,
+      "run": 1,
+      "activity": [
+        [
+          3866,
+          4109
+        ],
+        [
+          7717,
+          9571
+        ],
+        [
+          10077,
+          11040
+        ],
+        [
+          11682,
+          13163
+        ],
+        [
+          13405,
+          14691
+        ],
+        [
+          14930,
+          15939
+        ]
+      ],
+      "note": "뒷말이 끝나기 전에 답변 생성을 시작했습니다."
+    },
+    {
+      "id": "F2",
+      "mode": "low",
+      "kind": "backchannel",
+      "verdict": "fail",
+      "latencyMs": null,
+      "stopMs": 282,
+      "userMessages": 1,
+      "audioDuringInput": true,
+      "earlyCommit": false,
+      "cancelEvent": true,
+      "extraReply": true,
+      "overlapOffsetMs": 763,
+      "nextAudioMs": 8829,
+      "run": 1,
+      "activity": [
+        [
+          -763,
+          285
+        ],
+        [
+          9159,
+          9786
+        ],
+        [
+          10290,
+          12152
+        ],
+        [
+          12466,
+          13408
+        ]
+      ],
+      "note": "발화를 감지하자 AI가 진행 중이던 답변을 멈췄습니다."
+    },
+    {
+      "id": "F3",
+      "mode": "low",
+      "kind": "backchannel",
+      "verdict": "fail",
+      "latencyMs": null,
+      "stopMs": 170,
+      "userMessages": 1,
+      "audioDuringInput": true,
+      "earlyCommit": false,
+      "cancelEvent": true,
+      "extraReply": true,
+      "overlapOffsetMs": 774,
+      "nextAudioMs": 1490,
+      "run": 1,
+      "activity": [
+        [
+          -774,
+          173
+        ],
+        [
+          1930,
+          2821
+        ],
+        [
+          3154,
+          5706
+        ],
+        [
+          6842,
+          7511
+        ],
+        [
+          7687,
+          9101
+        ],
+        [
+          9327,
+          11095
+        ],
+        [
+          12076,
+          14063
+        ],
+        [
+          14468,
+          16898
+        ]
+      ],
+      "note": "발화를 감지하자 AI가 진행 중이던 답변을 멈췄습니다."
+    },
+    {
+      "id": "F1",
+      "mode": "low",
+      "kind": "backchannel",
+      "verdict": "fail",
+      "latencyMs": null,
+      "stopMs": 421,
+      "userMessages": 1,
+      "audioDuringInput": true,
+      "earlyCommit": false,
+      "cancelEvent": true,
+      "extraReply": true,
+      "overlapOffsetMs": 755,
+      "nextAudioMs": 1856,
+      "run": 1,
+      "activity": [
+        [
+          -755,
+          -78
+        ],
+        [
+          301,
+          424
+        ],
+        [
+          2426,
+          3850
+        ],
+        [
+          4167,
+          5816
+        ],
+        [
+          7063,
+          8941
+        ],
+        [
+          9106,
+          10482
+        ],
+        [
+          11642,
+          12962
+        ],
+        [
+          13365,
+          15050
+        ]
+      ],
+      "note": "발화를 감지하자 AI가 진행 중이던 답변을 멈췄습니다."
+    },
+    {
+      "id": "I1",
+      "mode": "low",
+      "kind": "interrupt",
+      "verdict": "pass",
+      "latencyMs": null,
+      "stopMs": 322,
+      "userMessages": 1,
+      "audioDuringInput": true,
+      "earlyCommit": false,
+      "cancelEvent": true,
+      "extraReply": true,
+      "overlapOffsetMs": 750,
+      "nextAudioMs": 7718,
+      "run": 1,
+      "activity": [
+        [
+          -750,
+          325
+        ],
+        [
+          8688,
+          9531
+        ],
+        [
+          9741,
+          12288
+        ],
+        [
+          13445,
+          14651
+        ],
+        [
+          14986,
+          16069
+        ],
+        [
+          17144,
+          17848
+        ],
+        [
+          18013,
+          18763
+        ],
+        [
+          19160,
+          20443
+        ]
+      ],
+      "note": "1초 안에 AI 음성이 멈췄고 새 발화가 전사됐습니다."
+    },
+    {
+      "id": "I2",
+      "mode": "low",
+      "kind": "interrupt",
+      "verdict": "pass",
+      "latencyMs": null,
+      "stopMs": 293,
+      "userMessages": 1,
+      "audioDuringInput": true,
+      "earlyCommit": false,
+      "cancelEvent": true,
+      "extraReply": true,
+      "overlapOffsetMs": 755,
+      "nextAudioMs": 4299,
+      "run": 1,
+      "activity": [
+        [
+          -755,
+          296
+        ],
+        [
+          7519,
+          7954
+        ],
+        [
+          8354,
+          9800
+        ],
+        [
+          12895,
+          13853
+        ],
+        [
+          14181,
+          15840
+        ],
+        [
+          16997,
+          18266
+        ],
+        [
+          18605,
+          20805
+        ],
+        [
+          22287,
+          23064
+        ],
+        [
+          23341,
+          24370
+        ],
+        [
+          24549,
+          24946
+        ],
+        [
+          25098,
+          25866
+        ]
+      ],
+      "note": "1초 안에 AI 음성이 멈췄고 새 발화가 전사됐습니다."
+    },
+    {
+      "id": "I3",
+      "mode": "low",
+      "kind": "interrupt",
+      "verdict": "pass",
+      "latencyMs": null,
+      "stopMs": 375,
+      "userMessages": 1,
+      "audioDuringInput": true,
+      "earlyCommit": false,
+      "cancelEvent": true,
+      "extraReply": true,
+      "overlapOffsetMs": 777,
+      "nextAudioMs": 3001,
+      "run": 1,
+      "activity": [
+        [
+          -777,
+          378
+        ],
+        [
+          6031,
+          6642
+        ],
+        [
+          7095,
+          8189
+        ],
+        [
+          8999,
+          11880
+        ],
+        [
+          12079,
+          12637
+        ]
+      ],
+      "note": "1초 안에 AI 음성이 멈췄고 새 발화가 전사됐습니다."
+    },
+    {
+      "id": "I4",
+      "mode": "low",
+      "kind": "interrupt",
+      "verdict": "pass",
+      "latencyMs": null,
+      "stopMs": 72,
+      "userMessages": 1,
+      "audioDuringInput": true,
+      "earlyCommit": false,
+      "cancelEvent": true,
+      "extraReply": true,
+      "overlapOffsetMs": 760,
+      "nextAudioMs": 3574,
+      "run": 1,
+      "activity": [
+        [
+          -760,
+          75
+        ],
+        [
+          4584,
+          7784
+        ],
+        [
+          8797,
+          11373
+        ],
+        [
+          11602,
+          12317
+        ]
+      ],
+      "note": "1초 안에 AI 음성이 멈췄고 새 발화가 전사됐습니다. 매우 작은 발화여서 통화 종료 의도를 이해했는지는 평가하지 않았습니다."
+    },
+    {
+      "id": "N1",
+      "mode": "adaptive",
+      "kind": "normal",
+      "verdict": "pass",
+      "latencyMs": 4662,
+      "stopMs": null,
+      "userMessages": 1,
+      "audioDuringInput": false,
+      "earlyCommit": false,
+      "cancelEvent": false,
+      "extraReply": true,
+      "overlapOffsetMs": null,
+      "nextAudioMs": null,
+      "run": 1,
+      "activity": [
+        [
+          5192,
+          6008
+        ],
+        [
+          6333,
+          7107
+        ],
+        [
+          7690,
+          8840
+        ],
+        [
+          9661,
+          10597
+        ],
+        [
+          11109,
+          14531
+        ]
+      ],
+      "note": "짧은 인사 뒤 서버에서 발화 종료를 늦게 감지했습니다."
+    },
+    {
+      "id": "N2",
+      "mode": "adaptive",
+      "kind": "normal",
+      "verdict": "pass",
+      "latencyMs": 2297,
+      "stopMs": null,
+      "userMessages": 1,
+      "audioDuringInput": false,
+      "earlyCommit": false,
+      "cancelEvent": false,
+      "extraReply": true,
+      "overlapOffsetMs": null,
+      "nextAudioMs": null,
+      "run": 1,
+      "activity": [
+        [
+          4327,
+          5800
+        ],
+        [
+          6186,
+          7365
+        ],
+        [
+          7663,
+          8274
+        ],
+        [
+          8834,
+          10637
+        ],
+        [
+          11405,
+          13648
+        ],
+        [
+          13885,
+          14837
+        ]
+      ],
+      "note": "발화 종료 후 10초 안에 응답했습니다."
+    },
+    {
+      "id": "N3",
+      "mode": "adaptive",
+      "kind": "normal",
+      "verdict": "pass",
+      "latencyMs": 3470,
+      "stopMs": null,
+      "userMessages": 1,
+      "audioDuringInput": false,
+      "earlyCommit": false,
+      "cancelEvent": false,
+      "extraReply": true,
+      "overlapOffsetMs": null,
+      "nextAudioMs": null,
+      "run": 1,
+      "activity": [
+        [
+          4290,
+          5935
+        ],
+        [
+          6455,
+          7551
+        ],
+        [
+          8506,
+          11962
+        ],
+        [
+          12866,
+          14119
+        ]
+      ],
+      "note": "문장이 더 이어질 가능성이 있어 추가로 기다렸다가 응답했습니다."
+    },
+    {
+      "id": "N4",
+      "mode": "adaptive",
+      "kind": "normal",
+      "verdict": "pass",
+      "latencyMs": 2725,
+      "stopMs": null,
+      "userMessages": 1,
+      "audioDuringInput": false,
+      "earlyCommit": false,
+      "cancelEvent": false,
+      "extraReply": true,
+      "overlapOffsetMs": null,
+      "nextAudioMs": null,
+      "run": 1,
+      "activity": [
+        [
+          3615,
+          3981
+        ],
+        [
+          4220,
+          4738
+        ],
+        [
+          5447,
+          6149
+        ],
+        [
+          7122,
+          9615
+        ],
+        [
+          10428,
+          11954
+        ]
+      ],
+      "note": "발화 종료 후 10초 안에 응답했습니다."
+    },
+    {
+      "id": "P1",
+      "mode": "adaptive",
+      "kind": "pause",
+      "verdict": "pass",
+      "latencyMs": 3527,
+      "stopMs": null,
+      "userMessages": 1,
+      "audioDuringInput": false,
+      "earlyCommit": false,
+      "cancelEvent": false,
+      "extraReply": true,
+      "overlapOffsetMs": null,
+      "nextAudioMs": null,
+      "run": 1,
+      "activity": [
+        [
+          6207,
+          6847
+        ],
+        [
+          7474,
+          9143
+        ],
+        [
+          9956,
+          11589
+        ],
+        [
+          12442,
+          13629
+        ],
+        [
+          13943,
+          15074
+        ],
+        [
+          15327,
+          16050
+        ],
+        [
+          16706,
+          17981
+        ]
+      ],
+      "note": "서버가 한 음성 구간으로 처리했고 뒷말을 마친 뒤에 답했습니다. 주차 관련 표현은 전사 오류가 있었습니다."
+    },
+    {
+      "id": "P3",
+      "mode": "adaptive",
+      "kind": "pause",
+      "verdict": "pass",
+      "latencyMs": 1999,
+      "stopMs": null,
+      "userMessages": 2,
+      "audioDuringInput": false,
+      "earlyCommit": false,
+      "cancelEvent": false,
+      "extraReply": true,
+      "overlapOffsetMs": null,
+      "nextAudioMs": null,
+      "joined": true,
+      "run": 1,
+      "activity": [
+        [
+          5309,
+          6088
+        ],
+        [
+          6696,
+          8747
+        ],
+        [
+          9696,
+          11352
+        ],
+        [
+          12189,
+          13603
+        ],
+        [
+          13888,
+          16187
+        ]
+      ],
+      "note": "서버가 음성을 두 번으로 나눴지만 브라우저가 첫 응답을 보류해 뒷말 뒤에만 답했습니다. 주차 관련 표현은 전사 오류가 있었습니다."
+    },
+    {
+      "id": "P4",
+      "mode": "adaptive",
+      "kind": "pause",
+      "verdict": "pass",
+      "latencyMs": 1794,
+      "stopMs": null,
+      "userMessages": 2,
+      "audioDuringInput": false,
+      "earlyCommit": false,
+      "cancelEvent": false,
+      "extraReply": true,
+      "overlapOffsetMs": null,
+      "nextAudioMs": null,
+      "joined": true,
+      "run": 1,
+      "activity": [
+        [
+          5754,
+          6381
+        ],
+        [
+          6989,
+          8770
+        ],
+        [
+          9666,
+          12866
+        ],
+        [
+          13538,
+          14864
+        ],
+        [
+          15487,
+          17162
+        ]
+      ],
+      "note": "서버가 음성을 두 번으로 나눴지만 브라우저가 첫 응답을 보류해 뒷말 뒤에만 답했습니다. 주차 관련 표현은 전사 오류가 있었습니다."
+    },
+    {
+      "id": "P2",
+      "mode": "adaptive",
+      "kind": "pause",
+      "verdict": "pass",
+      "latencyMs": 2224,
+      "stopMs": null,
+      "userMessages": 2,
+      "audioDuringInput": false,
+      "earlyCommit": false,
+      "cancelEvent": false,
+      "extraReply": true,
+      "overlapOffsetMs": null,
+      "nextAudioMs": null,
+      "joined": true,
+      "run": 1,
+      "activity": [
+        [
+          8074,
+          8389
+        ],
+        [
+          8610,
+          9901
+        ],
+        [
+          10434,
+          11995
+        ],
+        [
+          12818,
+          14027
+        ],
+        [
+          14632,
+          16144
+        ],
+        [
+          16925,
+          18597
+        ]
+      ],
+      "note": "서버가 음성을 두 번으로 나눴지만 브라우저가 첫 응답을 보류해 뒷말 뒤에만 답했습니다."
+    },
+    {
+      "id": "F2",
+      "mode": "adaptive",
+      "kind": "backchannel",
+      "verdict": "pass",
+      "latencyMs": null,
+      "stopMs": null,
+      "userMessages": 1,
+      "audioDuringInput": true,
+      "earlyCommit": false,
+      "cancelEvent": false,
+      "extraReply": false,
+      "overlapOffsetMs": 760,
+      "nextAudioMs": null,
+      "run": 1,
+      "activity": [
+        [
+          -760,
+          901
+        ],
+        [
+          1253,
+          2928
+        ],
+        [
+          4248,
+          7317
+        ],
+        [
+          8573,
+          10267
+        ],
+        [
+          10541,
+          11829
+        ]
+      ],
+      "note": "맞장구 후에도 기존 답변이 이어졌고, 별도 응답이나 취소가 없었습니다."
+    },
+    {
+      "id": "F3",
+      "mode": "adaptive",
+      "kind": "backchannel",
+      "verdict": "pass",
+      "latencyMs": null,
+      "stopMs": null,
+      "userMessages": 1,
+      "audioDuringInput": true,
+      "earlyCommit": false,
+      "cancelEvent": false,
+      "extraReply": false,
+      "overlapOffsetMs": 1264,
+      "nextAudioMs": null,
+      "run": 1,
+      "activity": [
+        [
+          -1264,
+          2477
+        ],
+        [
+          3410,
+          6421
+        ],
+        [
+          7357,
+          8195
+        ],
+        [
+          8493,
+          11563
+        ]
+      ],
+      "note": "맞장구 후에도 기존 답변이 이어졌고, 별도 응답이나 취소가 없었습니다."
+    },
+    {
+      "id": "F1",
+      "mode": "adaptive",
+      "kind": "backchannel",
+      "verdict": "pass",
+      "latencyMs": null,
+      "stopMs": null,
+      "userMessages": 1,
+      "audioDuringInput": true,
+      "earlyCommit": false,
+      "cancelEvent": false,
+      "extraReply": false,
+      "overlapOffsetMs": 750,
+      "nextAudioMs": null,
+      "run": 1,
+      "activity": [
+        [
+          -750,
+          850
+        ],
+        [
+          1194,
+          3288
+        ],
+        [
+          3559,
+          4306
+        ],
+        [
+          5309,
+          7080
+        ],
+        [
+          7399,
+          8829
+        ],
+        [
+          9010,
+          10058
+        ],
+        [
+          11050,
+          12485
+        ],
+        [
+          12847,
+          14520
+        ]
+      ],
+      "note": "맞장구 후에도 기존 답변이 이어졌고, 별도 응답이나 취소가 없었습니다."
+    },
+    {
+      "id": "I1",
+      "mode": "adaptive",
+      "kind": "interrupt",
+      "verdict": "pass",
+      "latencyMs": null,
+      "stopMs": 837,
+      "userMessages": 1,
+      "audioDuringInput": true,
+      "earlyCommit": false,
+      "cancelEvent": true,
+      "extraReply": true,
+      "overlapOffsetMs": 753,
+      "nextAudioMs": 1757,
+      "run": 1,
+      "activity": [
+        [
+          -790,
+          840
+        ],
+        [
+          2727,
+          5789
+        ],
+        [
+          6175,
+          7941
+        ]
+      ],
+      "note": "1초 안에 AI 음성이 멈췄고 새 발화가 전사됐습니다."
+    },
+    {
+      "id": "I2",
+      "mode": "adaptive",
+      "kind": "interrupt",
+      "verdict": "pass",
+      "latencyMs": null,
+      "stopMs": 864,
+      "userMessages": 1,
+      "audioDuringInput": true,
+      "earlyCommit": false,
+      "cancelEvent": true,
+      "extraReply": true,
+      "overlapOffsetMs": 768,
+      "nextAudioMs": 1652,
+      "run": 1,
+      "activity": [
+        [
+          -768,
+          867
+        ],
+        [
+          4872,
+          6272
+        ],
+        [
+          6696,
+          9059
+        ],
+        [
+          9826,
+          13499
+        ],
+        [
+          14213,
+          15112
+        ],
+        [
+          15488,
+          17653
+        ],
+        [
+          18114,
+          20032
+        ],
+        [
+          20312,
+          21320
+        ],
+        [
+          22274,
+          24165
+        ]
+      ],
+      "note": "1초 안에 AI 음성이 멈췄고 새 발화가 전사됐습니다."
+    },
+    {
+      "id": "I3",
+      "mode": "adaptive",
+      "kind": "interrupt",
+      "verdict": "pass",
+      "latencyMs": null,
+      "stopMs": 919,
+      "userMessages": 1,
+      "audioDuringInput": true,
+      "earlyCommit": false,
+      "cancelEvent": true,
+      "extraReply": true,
+      "overlapOffsetMs": 1254,
+      "nextAudioMs": 1516,
+      "run": 1,
+      "activity": [
+        [
+          -1254,
+          458
+        ],
+        [
+          839,
+          922
+        ],
+        [
+          4546,
+          4869
+        ],
+        [
+          5402,
+          7024
+        ],
+        [
+          7261,
+          8456
+        ],
+        [
+          9135,
+          10682
+        ],
+        [
+          10885,
+          13085
+        ]
+      ],
+      "note": "1초 안에 AI 음성이 멈췄고 새 발화가 전사됐습니다."
+    },
+    {
+      "id": "I4",
+      "mode": "adaptive",
+      "kind": "interrupt",
+      "verdict": "pass",
+      "latencyMs": null,
+      "stopMs": 933,
+      "userMessages": 1,
+      "audioDuringInput": true,
+      "earlyCommit": false,
+      "cancelEvent": true,
+      "extraReply": true,
+      "overlapOffsetMs": 758,
+      "nextAudioMs": 1606,
+      "run": 1,
+      "activity": [
+        [
+          -758,
+          936
+        ],
+        [
+          2616,
+          4240
+        ],
+        [
+          4536,
+          6555
+        ],
+        [
+          6850,
+          7445
+        ]
+      ],
+      "note": "1초 안에 AI 음성이 멈췄고 새 발화가 전사됐습니다. 매우 작은 발화여서 통화 종료 의도를 이해했는지는 평가하지 않았습니다."
+    },
+    {
+      "id": "N1",
+      "mode": "adaptive",
+      "kind": "normal",
+      "verdict": "pass",
+      "latencyMs": 1925,
+      "stopMs": null,
+      "userMessages": 1,
+      "audioDuringInput": false,
+      "earlyCommit": false,
+      "cancelEvent": false,
+      "extraReply": true,
+      "overlapOffsetMs": null,
+      "nextAudioMs": null,
+      "run": 2,
+      "activity": [
+        [
+          2455,
+          2831
+        ],
+        [
+          3116,
+          3789
+        ],
+        [
+          4300,
+          5741
+        ],
+        [
+          6591,
+          7594
+        ],
+        [
+          8482,
+          10082
+        ],
+        [
+          10604,
+          12767
+        ],
+        [
+          13103,
+          14095
+        ]
+      ],
+      "note": "발화 종료 후 10초 안에 응답했습니다."
+    },
+    {
+      "id": "N2",
+      "mode": "adaptive",
+      "kind": "normal",
+      "verdict": "pass",
+      "latencyMs": 2247,
+      "stopMs": null,
+      "userMessages": 1,
+      "audioDuringInput": false,
+      "earlyCommit": false,
+      "cancelEvent": false,
+      "extraReply": true,
+      "overlapOffsetMs": null,
+      "nextAudioMs": null,
+      "run": 2,
+      "activity": [
+        [
+          4277,
+          6042
+        ],
+        [
+          6482,
+          8330
+        ],
+        [
+          9183,
+          11458
+        ],
+        [
+          12271,
+          15200
+        ],
+        [
+          15479,
+          16512
+        ]
+      ],
+      "note": "발화 종료 후 10초 안에 응답했습니다."
+    },
+    {
+      "id": "N3",
+      "mode": "adaptive",
+      "kind": "normal",
+      "verdict": "pass",
+      "latencyMs": 4075,
+      "stopMs": null,
+      "userMessages": 1,
+      "audioDuringInput": false,
+      "earlyCommit": false,
+      "cancelEvent": false,
+      "extraReply": true,
+      "overlapOffsetMs": null,
+      "nextAudioMs": null,
+      "run": 2,
+      "activity": [
+        [
+          4895,
+          6032
+        ],
+        [
+          6722,
+          9549
+        ],
+        [
+          10487,
+          13469
+        ],
+        [
+          13767,
+          14792
+        ],
+        [
+          15479,
+          17098
+        ]
+      ],
+      "note": "작은 목소리를 인식했으나 전사 정확도는 평가에 포함하지 않았습니다."
+    },
+    {
+      "id": "N4",
+      "mode": "adaptive",
+      "kind": "normal",
+      "verdict": "pass",
+      "latencyMs": 2589,
+      "stopMs": null,
+      "userMessages": 1,
+      "audioDuringInput": false,
+      "earlyCommit": false,
+      "cancelEvent": false,
+      "extraReply": true,
+      "overlapOffsetMs": null,
+      "nextAudioMs": null,
+      "run": 2,
+      "activity": [
+        [
+          3479,
+          6184
+        ],
+        [
+          6863,
+          9085
+        ],
+        [
+          9802,
+          11872
+        ],
+        [
+          12554,
+          13498
+        ],
+        [
+          13863,
+          14946
+        ]
+      ],
+      "note": "발화 종료 후 10초 안에 응답했습니다."
+    },
+    {
+      "id": "P1",
+      "mode": "adaptive",
+      "kind": "pause",
+      "verdict": "pass",
+      "latencyMs": 3704,
+      "stopMs": null,
+      "userMessages": 2,
+      "audioDuringInput": false,
+      "earlyCommit": false,
+      "cancelEvent": false,
+      "extraReply": true,
+      "overlapOffsetMs": null,
+      "nextAudioMs": null,
+      "joined": true,
+      "run": 2,
+      "activity": [
+        [
+          6384,
+          7589
+        ],
+        [
+          8042,
+          10504
+        ],
+        [
+          11109,
+          12171
+        ],
+        [
+          12472,
+          13637
+        ]
+      ],
+      "note": "서버가 음성을 두 번으로 나눴지만 브라우저가 첫 응답을 보류해 뒷말 뒤에만 답했습니다. 주차 관련 표현은 전사 오류가 있었습니다."
+    },
+    {
+      "id": "P3",
+      "mode": "adaptive",
+      "kind": "pause",
+      "verdict": "pass",
+      "latencyMs": 5415,
+      "stopMs": null,
+      "userMessages": 2,
+      "audioDuringInput": false,
+      "earlyCommit": false,
+      "cancelEvent": false,
+      "extraReply": true,
+      "overlapOffsetMs": null,
+      "nextAudioMs": null,
+      "joined": true,
+      "run": 2,
+      "activity": [
+        [
+          8725,
+          9362
+        ],
+        [
+          9938,
+          11437
+        ],
+        [
+          12138,
+          13986
+        ],
+        [
+          14909,
+          18442
+        ],
+        [
+          18639,
+          19594
+        ]
+      ],
+      "note": "서버가 음성을 두 번으로 나눴지만 브라우저가 첫 응답을 보류해 뒷말 뒤에만 답했습니다. 주차 관련 표현은 전사 오류가 있었습니다."
+    },
+    {
+      "id": "P4",
+      "mode": "adaptive",
+      "kind": "pause",
+      "verdict": "pass",
+      "latencyMs": 1930,
+      "stopMs": null,
+      "userMessages": 2,
+      "audioDuringInput": false,
+      "earlyCommit": false,
+      "cancelEvent": false,
+      "extraReply": true,
+      "overlapOffsetMs": null,
+      "nextAudioMs": null,
+      "joined": true,
+      "run": 2,
+      "activity": [
+        [
+          5890,
+          6533
+        ],
+        [
+          7202,
+          8991
+        ],
+        [
+          9210,
+          10047
+        ],
+        [
+          10436,
+          11445
+        ],
+        [
+          11740,
+          13061
+        ]
+      ],
+      "note": "서버가 음성을 두 번으로 나눴지만 브라우저가 첫 응답을 보류해 뒷말 뒤에만 답했습니다. 주차 관련 표현은 전사 오류가 있었습니다."
+    },
+    {
+      "id": "P2",
+      "mode": "adaptive",
+      "kind": "pause",
+      "verdict": "pass",
+      "latencyMs": 1718,
+      "stopMs": null,
+      "userMessages": 2,
+      "audioDuringInput": false,
+      "earlyCommit": false,
+      "cancelEvent": false,
+      "extraReply": true,
+      "overlapOffsetMs": null,
+      "nextAudioMs": null,
+      "joined": true,
+      "run": 2,
+      "activity": [
+        [
+          7568,
+          9171
+        ],
+        [
+          9856,
+          11403
+        ],
+        [
+          12226,
+          15704
+        ],
+        [
+          16632,
+          18128
+        ]
+      ],
+      "note": "서버가 음성을 두 번으로 나눴지만 브라우저가 첫 응답을 보류해 뒷말 뒤에만 답했습니다."
+    },
+    {
+      "id": "F2",
+      "mode": "adaptive",
+      "kind": "backchannel",
+      "verdict": "pass",
+      "latencyMs": null,
+      "stopMs": null,
+      "userMessages": 1,
+      "audioDuringInput": true,
+      "earlyCommit": false,
+      "cancelEvent": false,
+      "extraReply": false,
+      "overlapOffsetMs": 769,
+      "nextAudioMs": null,
+      "run": 2,
+      "activity": [
+        [
+          -769,
+          1087
+        ],
+        [
+          1652,
+          3402
+        ],
+        [
+          4492,
+          6578
+        ],
+        [
+          6746,
+          8362
+        ],
+        [
+          9607,
+          11397
+        ],
+        [
+          11791,
+          12759
+        ]
+      ],
+      "note": "맞장구 후에도 기존 답변이 이어졌고, 별도 응답이나 취소가 없었습니다."
+    },
+    {
+      "id": "F3",
+      "mode": "adaptive",
+      "kind": "backchannel",
+      "verdict": "pass",
+      "latencyMs": null,
+      "stopMs": null,
+      "userMessages": 1,
+      "audioDuringInput": true,
+      "earlyCommit": false,
+      "cancelEvent": false,
+      "extraReply": false,
+      "overlapOffsetMs": 763,
+      "nextAudioMs": null,
+      "run": 2,
+      "activity": [
+        [
+          -763,
+          2440
+        ],
+        [
+          3498,
+          4416
+        ],
+        [
+          4802,
+          7155
+        ],
+        [
+          8181,
+          8987
+        ],
+        [
+          9258,
+          11845
+        ]
+      ],
+      "note": "맞장구 후에도 기존 답변이 이어졌고, 별도 응답이나 취소가 없었습니다."
+    },
+    {
+      "id": "F1",
+      "mode": "adaptive",
+      "kind": "backchannel",
+      "verdict": "fail",
+      "latencyMs": null,
+      "stopMs": null,
+      "userMessages": 1,
+      "audioDuringInput": true,
+      "earlyCommit": false,
+      "cancelEvent": true,
+      "extraReply": true,
+      "overlapOffsetMs": 750,
+      "nextAudioMs": null,
+      "run": 2,
+      "activity": [
+        [
+          -750,
+          2008
+        ],
+        [
+          2951,
+          3130
+        ],
+        [
+          3527,
+          4530
+        ],
+        [
+          5495,
+          7018
+        ],
+        [
+          7245,
+          9434
+        ],
+        [
+          10421,
+          12957
+        ],
+        [
+          13117,
+          13736
+        ]
+      ],
+      "note": "맞장구로 분류하지 못해 AI가 말을 멈추고 답변을 새로 생성했습니다."
+    },
+    {
+      "id": "I1",
+      "mode": "adaptive",
+      "kind": "interrupt",
+      "verdict": "pass",
+      "latencyMs": null,
+      "stopMs": 930,
+      "userMessages": 1,
+      "audioDuringInput": true,
+      "earlyCommit": false,
+      "cancelEvent": true,
+      "extraReply": true,
+      "overlapOffsetMs": 1265,
+      "nextAudioMs": 1848,
+      "run": 2,
+      "activity": [
+        [
+          -1265,
+          933
+        ],
+        [
+          2818,
+          6869
+        ],
+        [
+          7908,
+          10426
+        ],
+        [
+          10727,
+          11690
+        ],
+        [
+          12724,
+          14154
+        ],
+        [
+          14527,
+          16986
+        ]
+      ],
+      "note": "1초 안에 AI 음성이 멈췄고 새 발화가 전사됐습니다."
+    },
+    {
+      "id": "I2",
+      "mode": "adaptive",
+      "kind": "interrupt",
+      "verdict": "pass",
+      "latencyMs": null,
+      "stopMs": 642,
+      "userMessages": 1,
+      "audioDuringInput": true,
+      "earlyCommit": false,
+      "cancelEvent": true,
+      "extraReply": true,
+      "overlapOffsetMs": 774,
+      "nextAudioMs": 1785,
+      "run": 2,
+      "activity": [
+        [
+          -774,
+          645
+        ],
+        [
+          5005,
+          6032
+        ],
+        [
+          6205,
+          7490
+        ],
+        [
+          7999,
+          10232
+        ]
+      ],
+      "note": "1초 안에 AI 음성이 멈췄고 새 발화가 전사됐습니다."
+    },
+    {
+      "id": "I3",
+      "mode": "adaptive",
+      "kind": "interrupt",
+      "verdict": "pass",
+      "latencyMs": null,
+      "stopMs": 877,
+      "userMessages": 1,
+      "audioDuringInput": true,
+      "earlyCommit": false,
+      "cancelEvent": true,
+      "extraReply": true,
+      "overlapOffsetMs": 771,
+      "nextAudioMs": 1554,
+      "run": 2,
+      "activity": [
+        [
+          -771,
+          576
+        ],
+        [
+          717,
+          880
+        ],
+        [
+          4584,
+          5824
+        ],
+        [
+          6522,
+          8181
+        ],
+        [
+          8976,
+          11243
+        ],
+        [
+          11536,
+          12557
+        ]
+      ],
+      "note": "1초 안에 AI 음성이 멈췄고 새 발화가 전사됐습니다."
+    },
+    {
+      "id": "I4",
+      "mode": "adaptive",
+      "kind": "interrupt",
+      "verdict": "pass",
+      "latencyMs": null,
+      "stopMs": 903,
+      "userMessages": 1,
+      "audioDuringInput": true,
+      "earlyCommit": false,
+      "cancelEvent": true,
+      "extraReply": true,
+      "overlapOffsetMs": 766,
+      "nextAudioMs": 1746,
+      "run": 2,
+      "activity": [
+        [
+          -766,
+          906
+        ],
+        [
+          2756,
+          3413
+        ],
+        [
+          3762,
+          4951
+        ],
+        [
+          5130,
+          6802
+        ]
+      ],
+      "note": "1초 안에 AI 음성이 멈췄고 새 발화가 전사됐습니다. 매우 작은 발화여서 통화 종료 의도를 이해했는지는 평가하지 않았습니다."
+    },
+    {
+      "id": "N1",
+      "mode": "adaptive_low",
+      "kind": "normal",
+      "verdict": "pass",
+      "latencyMs": 2189,
+      "stopMs": null,
+      "userMessages": 1,
+      "audioDuringInput": false,
+      "earlyCommit": false,
+      "cancelEvent": false,
+      "extraReply": true,
+      "overlapOffsetMs": null,
+      "nextAudioMs": null,
+      "run": 1,
+      "activity": [
+        [
+          2719,
+          4754
+        ],
+        [
+          5426,
+          5839
+        ],
+        [
+          6108,
+          7479
+        ],
+        [
+          8076,
+          9109
+        ],
+        [
+          9439,
+          10333
+        ]
+      ],
+      "note": "발화 종료 후 10초 안에 응답했습니다."
+    },
+    {
+      "id": "N2",
+      "mode": "adaptive_low",
+      "kind": "normal",
+      "verdict": "pass",
+      "latencyMs": 2356,
+      "stopMs": null,
+      "userMessages": 1,
+      "audioDuringInput": false,
+      "earlyCommit": false,
+      "cancelEvent": false,
+      "extraReply": true,
+      "overlapOffsetMs": null,
+      "nextAudioMs": null,
+      "run": 1,
+      "activity": [
+        [
+          4386,
+          5871
+        ],
+        [
+          6372,
+          8122
+        ],
+        [
+          8756,
+          9983
+        ],
+        [
+          10855,
+          12773
+        ],
+        [
+          13183,
+          14951
+        ],
+        [
+          15282,
+          16237
+        ]
+      ],
+      "note": "발화 종료 후 10초 안에 응답했습니다."
+    },
+    {
+      "id": "N3",
+      "mode": "adaptive_low",
+      "kind": "normal",
+      "verdict": "pass",
+      "latencyMs": 3073,
+      "stopMs": null,
+      "userMessages": 1,
+      "audioDuringInput": false,
+      "earlyCommit": false,
+      "cancelEvent": false,
+      "extraReply": true,
+      "overlapOffsetMs": null,
+      "nextAudioMs": null,
+      "run": 1,
+      "activity": [
+        [
+          3893,
+          4624
+        ],
+        [
+          4858,
+          6333
+        ],
+        [
+          6933,
+          8688
+        ],
+        [
+          9394,
+          11554
+        ],
+        [
+          12015,
+          12992
+        ]
+      ],
+      "note": "작은 목소리를 인식했으나 전사 정확도는 평가에 포함하지 않았습니다."
+    },
+    {
+      "id": "N4",
+      "mode": "adaptive_low",
+      "kind": "normal",
+      "verdict": "pass",
+      "latencyMs": 4557,
+      "stopMs": null,
+      "userMessages": 1,
+      "audioDuringInput": false,
+      "earlyCommit": false,
+      "cancelEvent": false,
+      "extraReply": true,
+      "overlapOffsetMs": null,
+      "nextAudioMs": null,
+      "run": 1,
+      "activity": [
+        [
+          5447,
+          6471
+        ],
+        [
+          6804,
+          8775
+        ],
+        [
+          9692,
+          11493
+        ],
+        [
+          12522,
+          13759
+        ],
+        [
+          14052,
+          15330
+        ]
+      ],
+      "note": "발화 종료 후 10초 안에 응답했습니다."
+    },
+    {
+      "id": "P1",
+      "mode": "adaptive_low",
+      "kind": "pause",
+      "verdict": "pass",
+      "latencyMs": 8997,
+      "stopMs": null,
+      "userMessages": 1,
+      "audioDuringInput": false,
+      "earlyCommit": false,
+      "cancelEvent": false,
+      "extraReply": true,
+      "overlapOffsetMs": null,
+      "nextAudioMs": null,
+      "run": 1,
+      "activity": [
+        [
+          11677,
+          12992
+        ],
+        [
+          13242,
+          14309
+        ],
+        [
+          15128,
+          16707
+        ],
+        [
+          16978,
+          17709
+        ],
+        [
+          18605,
+          20251
+        ],
+        [
+          20512,
+          23165
+        ]
+      ],
+      "note": "서버가 한 음성 구간으로 처리했고 뒷말을 마친 뒤에 답했습니다. 주차 관련 표현은 전사 오류가 있었습니다."
+    },
+    {
+      "id": "P3",
+      "mode": "adaptive_low",
+      "kind": "pause",
+      "verdict": "pass",
+      "latencyMs": 2100,
+      "stopMs": null,
+      "userMessages": 2,
+      "audioDuringInput": false,
+      "earlyCommit": false,
+      "cancelEvent": false,
+      "extraReply": true,
+      "overlapOffsetMs": null,
+      "nextAudioMs": null,
+      "joined": true,
+      "run": 1,
+      "activity": [
+        [
+          5410,
+          6093
+        ],
+        [
+          6471,
+          7511
+        ],
+        [
+          8356,
+          9874
+        ],
+        [
+          10586,
+          13306
+        ]
+      ],
+      "note": "서버가 음성을 두 번으로 나눴지만 브라우저가 첫 응답을 보류해 뒷말 뒤에만 답했습니다. 주차 관련 표현은 전사 오류가 있었습니다."
+    },
+    {
+      "id": "P4",
+      "mode": "adaptive_low",
+      "kind": "pause",
+      "verdict": "pass",
+      "latencyMs": 2308,
+      "stopMs": null,
+      "userMessages": 2,
+      "audioDuringInput": false,
+      "earlyCommit": false,
+      "cancelEvent": false,
+      "extraReply": true,
+      "overlapOffsetMs": null,
+      "nextAudioMs": null,
+      "joined": true,
+      "run": 1,
+      "activity": [
+        [
+          6268,
+          7074
+        ],
+        [
+          7370,
+          8834
+        ],
+        [
+          9380,
+          10933
+        ],
+        [
+          11772,
+          13149
+        ],
+        [
+          13458,
+          15477
+        ],
+        [
+          16188,
+          18159
+        ]
+      ],
+      "note": "서버가 음성을 두 번으로 나눴지만 브라우저가 첫 응답을 보류해 뒷말 뒤에만 답했습니다. 주차 관련 표현은 전사 오류가 있었습니다."
+    },
+    {
+      "id": "P2",
+      "mode": "adaptive_low",
+      "kind": "pause",
+      "verdict": "pass",
+      "latencyMs": 1800,
+      "stopMs": null,
+      "userMessages": 2,
+      "audioDuringInput": false,
+      "earlyCommit": false,
+      "cancelEvent": false,
+      "extraReply": true,
+      "overlapOffsetMs": null,
+      "nextAudioMs": null,
+      "joined": true,
+      "run": 1,
+      "activity": [
+        [
+          7650,
+          9381
+        ],
+        [
+          10111,
+          11354
+        ],
+        [
+          12037,
+          13557
+        ],
+        [
+          13978,
+          15760
+        ],
+        [
+          16594,
+          18541
+        ],
+        [
+          18818,
+          19914
+        ]
+      ],
+      "note": "서버가 음성을 두 번으로 나눴지만 브라우저가 첫 응답을 보류해 뒷말 뒤에만 답했습니다."
+    },
+    {
+      "id": "F2",
+      "mode": "adaptive_low",
+      "kind": "backchannel",
+      "verdict": "pass",
+      "latencyMs": null,
+      "stopMs": null,
+      "userMessages": 1,
+      "audioDuringInput": true,
+      "earlyCommit": false,
+      "cancelEvent": false,
+      "extraReply": false,
+      "overlapOffsetMs": 769,
+      "nextAudioMs": null,
+      "run": 1,
+      "activity": [
+        [
+          -769,
+          2133
+        ],
+        [
+          3007,
+          4914
+        ],
+        [
+          5314,
+          6607
+        ],
+        [
+          7399,
+          9159
+        ],
+        [
+          9450,
+          11602
+        ]
+      ],
+      "note": "맞장구 후에도 기존 답변이 이어졌고, 별도 응답이나 취소가 없었습니다."
+    },
+    {
+      "id": "F3",
+      "mode": "adaptive_low",
+      "kind": "backchannel",
+      "verdict": "pass",
+      "latencyMs": null,
+      "stopMs": null,
+      "userMessages": 1,
+      "audioDuringInput": true,
+      "earlyCommit": false,
+      "cancelEvent": false,
+      "extraReply": false,
+      "overlapOffsetMs": 756,
+      "nextAudioMs": null,
+      "run": 1,
+      "activity": [
+        [
+          -756,
+          3655
+        ],
+        [
+          4754,
+          6882
+        ],
+        [
+          7119,
+          8215
+        ],
+        [
+          9412,
+          11079
+        ],
+        [
+          11359,
+          11981
+        ],
+        [
+          12188,
+          12895
+        ]
+      ],
+      "note": "맞장구 후에도 기존 답변이 이어졌고, 별도 응답이나 취소가 없었습니다."
+    },
+    {
+      "id": "F1",
+      "mode": "adaptive_low",
+      "kind": "backchannel",
+      "verdict": "fail",
+      "latencyMs": null,
+      "stopMs": null,
+      "userMessages": 1,
+      "audioDuringInput": true,
+      "earlyCommit": false,
+      "cancelEvent": true,
+      "extraReply": true,
+      "overlapOffsetMs": 774,
+      "nextAudioMs": null,
+      "run": 1,
+      "activity": [
+        [
+          -774,
+          680
+        ],
+        [
+          1114,
+          2018
+        ],
+        [
+          2850,
+          6869
+        ],
+        [
+          7266,
+          8448
+        ]
+      ],
+      "note": "맞장구로 분류하지 못해 AI가 말을 멈추고 답변을 새로 생성했습니다."
+    },
+    {
+      "id": "I1",
+      "mode": "adaptive_low",
+      "kind": "interrupt",
+      "verdict": "pass",
+      "latencyMs": null,
+      "stopMs": 901,
+      "userMessages": 1,
+      "audioDuringInput": true,
+      "earlyCommit": false,
+      "cancelEvent": true,
+      "extraReply": true,
+      "overlapOffsetMs": 776,
+      "nextAudioMs": 1318,
+      "run": 1,
+      "activity": [
+        [
+          -776,
+          107
+        ],
+        [
+          466,
+          904
+        ],
+        [
+          2288,
+          5397
+        ]
+      ],
+      "note": "1초 안에 AI 음성이 멈췄고 새 발화가 전사됐습니다."
+    },
+    {
+      "id": "I2",
+      "mode": "adaptive_low",
+      "kind": "interrupt",
+      "verdict": "pass",
+      "latencyMs": null,
+      "stopMs": 858,
+      "userMessages": 1,
+      "audioDuringInput": true,
+      "earlyCommit": false,
+      "cancelEvent": true,
+      "extraReply": true,
+      "overlapOffsetMs": 756,
+      "nextAudioMs": 1867,
+      "run": 1,
+      "activity": [
+        [
+          -756,
+          861
+        ],
+        [
+          5087,
+          5634
+        ],
+        [
+          5900,
+          7319
+        ],
+        [
+          7871,
+          10602
+        ],
+        [
+          11562,
+          14114
+        ],
+        [
+          14628,
+          15461
+        ],
+        [
+          15716,
+          17007
+        ],
+        [
+          17826,
+          20399
+        ],
+        [
+          20836,
+          22346
+        ]
+      ],
+      "note": "1초 안에 AI 음성이 멈췄고 새 발화가 전사됐습니다."
+    },
+    {
+      "id": "I3",
+      "mode": "adaptive_low",
+      "kind": "interrupt",
+      "verdict": "pass",
+      "latencyMs": null,
+      "stopMs": 877,
+      "userMessages": 1,
+      "audioDuringInput": true,
+      "earlyCommit": false,
+      "cancelEvent": true,
+      "extraReply": true,
+      "overlapOffsetMs": 779,
+      "nextAudioMs": 2236,
+      "run": 1,
+      "activity": [
+        [
+          -779,
+          -94
+        ],
+        [
+          242,
+          880
+        ],
+        [
+          5266,
+          7570
+        ],
+        [
+          8101,
+          10293
+        ],
+        [
+          10978,
+          11688
+        ],
+        [
+          12018,
+          13448
+        ],
+        [
+          13738,
+          15733
+        ]
+      ],
+      "note": "1초 안에 AI 음성이 멈췄고 새 발화가 전사됐습니다."
+    },
+    {
+      "id": "I4",
+      "mode": "adaptive_low",
+      "kind": "interrupt",
+      "verdict": "pass",
+      "latencyMs": null,
+      "stopMs": 887,
+      "userMessages": 1,
+      "audioDuringInput": true,
+      "earlyCommit": false,
+      "cancelEvent": true,
+      "extraReply": true,
+      "overlapOffsetMs": 750,
+      "nextAudioMs": 1914,
+      "run": 1,
+      "activity": [
+        [
+          -750,
+          890
+        ],
+        [
+          2924,
+          3613
+        ],
+        [
+          4255,
+          7162
+        ],
+        [
+          7463,
+          8887
+        ]
+      ],
+      "note": "1초 안에 AI 음성이 멈췄고 새 발화가 전사됐습니다. 매우 작은 발화여서 통화 종료 의도를 이해했는지는 평가하지 않았습니다."
+    },
+    {
+      "id": "N1",
+      "mode": "adaptive_high",
+      "kind": "normal",
+      "verdict": "pass",
+      "latencyMs": 1584,
+      "stopMs": null,
+      "userMessages": 1,
+      "audioDuringInput": false,
+      "earlyCommit": false,
+      "cancelEvent": false,
+      "extraReply": true,
+      "overlapOffsetMs": null,
+      "nextAudioMs": null,
+      "run": 1,
+      "activity": [
+        [
+          2114,
+          2986
+        ],
+        [
+          3260,
+          4047
+        ],
+        [
+          4767,
+          6485
+        ],
+        [
+          7370,
+          9157
+        ],
+        [
+          9954,
+          12733
+        ],
+        [
+          13044,
+          13741
+        ]
+      ],
+      "note": "발화 종료 후 10초 안에 응답했습니다."
+    },
+    {
+      "id": "N2",
+      "mode": "adaptive_high",
+      "kind": "normal",
+      "verdict": "pass",
+      "latencyMs": 2873,
+      "stopMs": null,
+      "userMessages": 1,
+      "audioDuringInput": false,
+      "earlyCommit": false,
+      "cancelEvent": false,
+      "extraReply": true,
+      "overlapOffsetMs": null,
+      "nextAudioMs": null,
+      "run": 1,
+      "activity": [
+        [
+          4903,
+          6354
+        ],
+        [
+          7004,
+          8722
+        ],
+        [
+          9591,
+          11045
+        ],
+        [
+          12050,
+          14053
+        ],
+        [
+          14332,
+          15474
+        ],
+        [
+          16116,
+          16762
+        ],
+        [
+          17042,
+          17951
+        ]
+      ],
+      "note": "발화 종료 후 10초 안에 응답했습니다."
+    },
+    {
+      "id": "N3",
+      "mode": "adaptive_high",
+      "kind": "normal",
+      "verdict": "pass",
+      "latencyMs": 2462,
+      "stopMs": null,
+      "userMessages": 1,
+      "audioDuringInput": false,
+      "earlyCommit": false,
+      "cancelEvent": false,
+      "extraReply": true,
+      "overlapOffsetMs": null,
+      "nextAudioMs": null,
+      "run": 1,
+      "activity": [
+        [
+          3282,
+          4731
+        ],
+        [
+          5552,
+          6248
+        ],
+        [
+          6690,
+          8192
+        ],
+        [
+          8941,
+          11331
+        ],
+        [
+          11938,
+          13072
+        ],
+        [
+          13357,
+          14437
+        ],
+        [
+          14768,
+          15997
+        ]
+      ],
+      "note": "작은 목소리를 인식했으나 전사 정확도는 평가에 포함하지 않았습니다."
+    },
+    {
+      "id": "N4",
+      "mode": "adaptive_high",
+      "kind": "normal",
+      "verdict": "pass",
+      "latencyMs": 2864,
+      "stopMs": null,
+      "userMessages": 1,
+      "audioDuringInput": false,
+      "earlyCommit": false,
+      "cancelEvent": false,
+      "extraReply": true,
+      "overlapOffsetMs": null,
+      "nextAudioMs": null,
+      "run": 1,
+      "activity": [
+        [
+          3754,
+          4488
+        ],
+        [
+          5026,
+          6088
+        ],
+        [
+          6471,
+          8010
+        ],
+        [
+          8901,
+          10370
+        ],
+        [
+          11077,
+          12592
+        ],
+        [
+          13277,
+          14634
+        ],
+        [
+          14885,
+          15912
+        ]
+      ],
+      "note": "발화 종료 후 10초 안에 응답했습니다."
+    },
+    {
+      "id": "P1",
+      "mode": "adaptive_high",
+      "kind": "pause",
+      "verdict": "pass",
+      "latencyMs": 3621,
+      "stopMs": null,
+      "userMessages": 1,
+      "audioDuringInput": false,
+      "earlyCommit": false,
+      "cancelEvent": false,
+      "extraReply": true,
+      "overlapOffsetMs": null,
+      "nextAudioMs": null,
+      "run": 1,
+      "activity": [
+        [
+          6301,
+          6856
+        ],
+        [
+          7045,
+          9528
+        ],
+        [
+          10242,
+          11941
+        ],
+        [
+          12231,
+          13685
+        ],
+        [
+          14394,
+          16749
+        ],
+        [
+          17202,
+          18330
+        ]
+      ],
+      "note": "서버가 한 음성 구간으로 처리했고 뒷말을 마친 뒤에 답했습니다. 주차 관련 표현은 전사 오류가 있었습니다."
+    },
+    {
+      "id": "P3",
+      "mode": "adaptive_high",
+      "kind": "pause",
+      "verdict": "pass",
+      "latencyMs": 2324,
+      "stopMs": null,
+      "userMessages": 2,
+      "audioDuringInput": false,
+      "earlyCommit": false,
+      "cancelEvent": false,
+      "extraReply": true,
+      "overlapOffsetMs": null,
+      "nextAudioMs": null,
+      "joined": true,
+      "run": 1,
+      "activity": [
+        [
+          5634,
+          6352
+        ],
+        [
+          7037,
+          9261
+        ],
+        [
+          10117,
+          11653
+        ],
+        [
+          11994,
+          13077
+        ],
+        [
+          13858,
+          16045
+        ]
+      ],
+      "note": "서버가 음성을 두 번으로 나눴지만 브라우저가 첫 응답을 보류해 뒷말 뒤에만 답했습니다. 주차 관련 표현은 전사 오류가 있었습니다."
+    },
+    {
+      "id": "P4",
+      "mode": "adaptive_high",
+      "kind": "pause",
+      "verdict": "pass",
+      "latencyMs": 2469,
+      "stopMs": null,
+      "userMessages": 2,
+      "audioDuringInput": false,
+      "earlyCommit": false,
+      "cancelEvent": false,
+      "extraReply": true,
+      "overlapOffsetMs": null,
+      "nextAudioMs": null,
+      "joined": true,
+      "run": 1,
+      "activity": [
+        [
+          6429,
+          7592
+        ],
+        [
+          8338,
+          9829
+        ],
+        [
+          11090,
+          12883
+        ],
+        [
+          13533,
+          14677
+        ],
+        [
+          15304,
+          16635
+        ],
+        [
+          17018,
+          19387
+        ]
+      ],
+      "note": "서버가 음성을 두 번으로 나눴지만 브라우저가 첫 응답을 보류해 뒷말 뒤에만 답했습니다. 주차 관련 표현은 전사 오류가 있었습니다."
+    },
+    {
+      "id": "P2",
+      "mode": "adaptive_high",
+      "kind": "pause",
+      "verdict": "pass",
+      "latencyMs": 2096,
+      "stopMs": null,
+      "userMessages": 2,
+      "audioDuringInput": false,
+      "earlyCommit": false,
+      "cancelEvent": false,
+      "extraReply": true,
+      "overlapOffsetMs": null,
+      "nextAudioMs": null,
+      "joined": true,
+      "run": 1,
+      "activity": [
+        [
+          7946,
+          8208
+        ],
+        [
+          8760,
+          9928
+        ],
+        [
+          10589,
+          12400
+        ],
+        [
+          13200,
+          14373
+        ],
+        [
+          14973,
+          16437
+        ],
+        [
+          17090,
+          18469
+        ],
+        [
+          18714,
+          19528
+        ],
+        [
+          19800,
+          20877
+        ]
+      ],
+      "note": "서버가 음성을 두 번으로 나눴지만 브라우저가 첫 응답을 보류해 뒷말 뒤에만 답했습니다."
+    },
+    {
+      "id": "F2",
+      "mode": "adaptive_high",
+      "kind": "backchannel",
+      "verdict": "pass",
+      "latencyMs": null,
+      "stopMs": null,
+      "userMessages": 1,
+      "audioDuringInput": true,
+      "earlyCommit": false,
+      "cancelEvent": false,
+      "extraReply": false,
+      "overlapOffsetMs": 768,
+      "nextAudioMs": null,
+      "run": 1,
+      "activity": [
+        [
+          -768,
+          1864
+        ],
+        [
+          2349,
+          3944
+        ],
+        [
+          5069,
+          8624
+        ],
+        [
+          8821,
+          9776
+        ],
+        [
+          10970,
+          11904
+        ],
+        [
+          12352,
+          14856
+        ],
+        [
+          15109,
+          16195
+        ]
+      ],
+      "note": "맞장구 후에도 기존 답변이 이어졌고, 별도 응답이나 취소가 없었습니다."
+    },
+    {
+      "id": "F3",
+      "mode": "adaptive_high",
+      "kind": "backchannel",
+      "verdict": "pass",
+      "latencyMs": null,
+      "stopMs": null,
+      "userMessages": 1,
+      "audioDuringInput": true,
+      "earlyCommit": false,
+      "cancelEvent": false,
+      "extraReply": false,
+      "overlapOffsetMs": 766,
+      "nextAudioMs": null,
+      "run": 1,
+      "activity": [
+        [
+          -766,
+          2584
+        ],
+        [
+          3661,
+          6440
+        ],
+        [
+          6607,
+          7362
+        ],
+        [
+          8559,
+          10352
+        ],
+        [
+          10743,
+          12538
+        ]
+      ],
+      "note": "맞장구 후에도 기존 답변이 이어졌고, 별도 응답이나 취소가 없었습니다."
+    },
+    {
+      "id": "F1",
+      "mode": "adaptive_high",
+      "kind": "backchannel",
+      "verdict": "pass",
+      "latencyMs": null,
+      "stopMs": null,
+      "userMessages": 1,
+      "audioDuringInput": true,
+      "earlyCommit": false,
+      "cancelEvent": false,
+      "extraReply": false,
+      "overlapOffsetMs": 782,
+      "nextAudioMs": null,
+      "run": 1,
+      "activity": [
+        [
+          -782,
+          58
+        ],
+        [
+          415,
+          3000
+        ],
+        [
+          4290,
+          5093
+        ],
+        [
+          5434,
+          6802
+        ],
+        [
+          6994,
+          7890
+        ],
+        [
+          9117,
+          9794
+        ],
+        [
+          10101,
+          11477
+        ],
+        [
+          11695,
+          12898
+        ]
+      ],
+      "note": "맞장구 후에도 기존 답변이 이어졌고, 별도 응답이나 취소가 없었습니다."
+    },
+    {
+      "id": "I1",
+      "mode": "adaptive_high",
+      "kind": "interrupt",
+      "verdict": "fail",
+      "latencyMs": null,
+      "stopMs": null,
+      "userMessages": 1,
+      "audioDuringInput": true,
+      "earlyCommit": false,
+      "cancelEvent": true,
+      "extraReply": true,
+      "overlapOffsetMs": 774,
+      "nextAudioMs": null,
+      "run": 1,
+      "activity": [
+        [
+          -774,
+          154
+        ],
+        [
+          386,
+          1456
+        ],
+        [
+          2791,
+          3101
+        ],
+        [
+          3693,
+          4869
+        ],
+        [
+          5461,
+          6682
+        ],
+        [
+          7343,
+          8912
+        ]
+      ],
+      "note": "중단을 요청했으나 1초를 넘겨서도 기존 답변 음성이 들렸습니다."
+    },
+    {
+      "id": "I2",
+      "mode": "adaptive_high",
+      "kind": "interrupt",
+      "verdict": "pass",
+      "latencyMs": null,
+      "stopMs": 911,
+      "userMessages": 1,
+      "audioDuringInput": true,
+      "earlyCommit": false,
+      "cancelEvent": true,
+      "extraReply": true,
+      "overlapOffsetMs": 782,
+      "nextAudioMs": 1862,
+      "run": 1,
+      "activity": [
+        [
+          -782,
+          914
+        ],
+        [
+          5082,
+          6920
+        ],
+        [
+          7079,
+          8992
+        ],
+        [
+          9674,
+          12253
+        ],
+        [
+          13045,
+          15048
+        ],
+        [
+          15399,
+          16168
+        ]
+      ],
+      "note": "1초 안에 AI 음성이 멈췄고 새 발화가 전사됐습니다."
+    },
+    {
+      "id": "I3",
+      "mode": "adaptive_high",
+      "kind": "interrupt",
+      "verdict": "pass",
+      "latencyMs": null,
+      "stopMs": 906,
+      "userMessages": 1,
+      "audioDuringInput": true,
+      "earlyCommit": false,
+      "cancelEvent": true,
+      "extraReply": true,
+      "overlapOffsetMs": 766,
+      "nextAudioMs": 1778,
+      "run": 1,
+      "activity": [
+        [
+          -766,
+          -125
+        ],
+        [
+          16,
+          909
+        ],
+        [
+          4808,
+          5432
+        ],
+        [
+          5949,
+          8179
+        ],
+        [
+          8997,
+          11981
+        ],
+        [
+          12658,
+          14368
+        ],
+        [
+          14642,
+          15632
+        ]
+      ],
+      "note": "1초 안에 AI 음성이 멈췄고 새 발화가 전사됐습니다."
+    },
+    {
+      "id": "I4",
+      "mode": "adaptive_high",
+      "kind": "interrupt",
+      "verdict": "pass",
+      "latencyMs": null,
+      "stopMs": 898,
+      "userMessages": 1,
+      "audioDuringInput": true,
+      "earlyCommit": false,
+      "cancelEvent": true,
+      "extraReply": true,
+      "overlapOffsetMs": 777,
+      "nextAudioMs": 1549,
+      "run": 1,
+      "activity": [
+        [
+          -777,
+          -123
+        ],
+        [
+          31,
+          901
+        ],
+        [
+          2559,
+          2992
+        ],
+        [
+          3221,
+          4938
+        ],
+        [
+          5162,
+          7146
+        ]
+      ],
+      "note": "1초 안에 AI 음성이 멈췄고 새 발화가 전사됐습니다. 매우 작은 발화여서 통화 종료 의도를 이해했는지는 평가하지 않았습니다."
+    }
+  ],
+  "choice": "adaptive",
+  "findings": [
+    "어르신의 뒷말을 기다리면서 끼어들기를 받아들이는 것을 우선해 ‘맞장구 구분 · 자동’을 선택했습니다. 두 차례에 걸쳐 이어 말하기 8건과 끼어들기 8건을 모두 받아들였습니다. 맞장구는 6건 중 5건에서 계속 말했습니다.",
+    "선택한 설정은 기본 자동보다 일반 응답 중앙값이 0.52초, 중단 중앙값이 0.50초 길어졌습니다. 1차와 2차의 일반 응답 중앙값은 각각 3.10초와 2.42초였습니다. 짧은 인사 한 건은 4.66초가 걸렸습니다.",
+    "기다린 8건 중 7건은 서버가 발화를 둘로 나눴습니다. 브라우저가 첫 답변을 보류해 뒷말까지 받은 뒤 한 번만 답했습니다. 주차 이야기처럼 일부 단어가 부정확하게 인식된 사례도 있습니다.",
+    "같은 “그래요”를 1차에서는 맞장구로 넘겼지만 2차에서는 영어로 전사되어 말을 멈췄습니다. 기존 자동과 기본 길게는 맞장구 3건에 모두 멈췄습니다.",
+    "빠른 응답을 택한 경우에는 중단 요청 후 기존 음성이 잠깐 다시 들려 1초 기준을 한 번 넘겼습니다. 길게 기다리기는 1.02초 쉰 주차 이야기에서 뒷말을 마친 뒤 첫 소리까지 약 9초가 걸리기도 했습니다."
+  ],
+  "methods": [
+    "첨부 순서 A·B·C인 OGG 녹음 3건에서 전에 검토한 짧은 어르신 발화 13개만 다시 추출했습니다. 주차 이야기에는 무음을 늘린 두 사례도 포함됩니다. 말 앞 100 ms와 뒤 120 ms는 무음으로 채우고 같은 WAV를 모든 설정에 사용했습니다.",
+    "각 사례는 Chrome에서 새 WebRTC 세션을 열고 첫 인사 종료 후 시험했습니다. OpenAI gpt-realtime-2.1, cedar, 한국어 gpt-transcribe, near_field를 유지했고 각 세션의 초기 턴 감지 구성을 확인했습니다. 이번 시험에 사용한 외부 음성 서비스는 OpenAI뿐입니다.",
+    "일반 응답과 이어 말하기는 실제 발화 종료부터 첫 수신 음성까지 잰 시간입니다. 48 kHz에서 70 ms 안에 −45 dBFS를 넘는 128샘플 구간이 12개 모여야 음성으로 봤습니다. 10초 이내 응답을 통과로 봤습니다.",
+    "이어 말하기는 뒷말이 끝날 때까지 생성과 재생을 시작하지 않고 답하는지를 평가했습니다. 서버가 두 구간으로 나누고 브라우저가 답변 하나로 합친 경우도 포함합니다. 각 사례에 처리 방식을 표시했습니다. 단어 인식과 내용 이해의 정확도는 별도입니다.",
+    "AI가 산책길을 설명하는 도중 발화를 겹쳤습니다. 맞장구는 발화가 끝나고 0.6초 뒤에도 원래 답변이 계속되며 중단이나 새 답변이 없어야 통과합니다. 최소 8초를 관찰했고 재생 종료 이벤트와 이후 무음도 확인했습니다.",
+    "끼어들기는 새 발화 시작 후 1초 이내에 기존 음성이 멈추고 취소 이벤트와 새 전사가 있어야 통과합니다. 최소 420 ms의 공백을 확인했습니다. 중단 시간은 통과 사례만 집계했습니다.",
+    "브라우저 제어는 AI 출력 중에만 서버 VAD를 잠시 끄고 입력 음량을 확인합니다. 620 ms 이상 소리가 이어지면 중단하고, 짧으면 480 ms의 쉼 뒤 전사를 확인합니다. 이미 끝난 답변에 대한 짧은 답은 정상 처리합니다. 배경음, 작은 목소리, 전사 오류, 짧은 명령에서는 오판이 가능합니다.",
+    "일반 발화는 OpenAI의 의미 기반 VAD를 사용합니다. 약 0.7초 이상 이어진 발화가 한국어 종결 표현으로 끝나지 않으면 마지막 소리로부터 최대 2.6초까지 다음 말을 기다립니다. 이 제어는 Voice Lab 브라우저에 구현한 실험입니다. AA 실서버의 설정이나 판정 모델과는 별개입니다.",
+    "이전 모델 비교와 별도로 음성을 다시 잘라 정규화했습니다. 같은 경우도 세션과 네트워크 상태에 따라 달라집니다. 동일 자료로 조정하고 검증했으므로 다른 어르신에 대한 일반화 성능은 확인하지 못했습니다. 동시 세션이 있었으며 실제 전화망은 포함하지 않습니다.",
+    "5개 설정에 15개 사례씩, 선택한 설정은 15개를 추가로 재시험했습니다. 첫 인사가 완료되지 않은 시도, 겹침 시점에 음성이 없거나 재생 종료 후 관찰 시간이 부족한 시도는 집계에서 제외하고 다시 측정했습니다. 겹침은 보통 AI 음성 시작 0.75초 뒤로 잡았고 일부 재시험은 1.25초 뒤로 옮겼습니다. 제어 방식 개발 중의 예비 실험은 포함하지 않았습니다.",
+    "기본 자동과 기본 길게는 OpenAI의 자동 응답과 자동 중단을 켰습니다. 맞장구 구분에서는 두 옵션을 껐습니다. 예비 실험에서 이 옵션만 꺼도 WebRTC 재생 버퍼가 비는 사례가 있어 AI 출력 중에는 브라우저가 직접 입력의 끝을 알리도록 했습니다."
+  ],
+  "interruptRetest": {
+    "title": "02 끼어들기 속도 재시험",
+    "intro": "빠른 중단을 켜자 AI의 마지막 재생 음성이 중앙값 기준 약 0.30초 빨라졌습니다. 맞장구 9건에서 모두 답변을 이어 갔고, 실제 끼어들기 12건에서는 모두 1초 안에 멈췄습니다.",
+    "variants": [
+      {
+        "name": "기존 중단",
+        "n": 21,
+        "selected": false,
+        "stopMs": 866.5,
+        "remoteMs": 866.5,
+        "decisionMs": 675.0,
+        "interrupt": [
+          11,
+          12
+        ],
+        "backchannel": [
+          8,
+          9
+        ]
+      },
+      {
+        "name": "빠른 중단",
+        "n": 21,
+        "selected": true,
+        "stopMs": 567.0,
+        "remoteMs": 788.5,
+        "decisionMs": 591.0,
+        "interrupt": [
+          12,
+          12
+        ],
+        "backchannel": [
+          9,
+          9
+        ]
+      }
+    ],
+    "cases": [
+      {
+        "name": "짧은 “예”",
+        "kind": "backchannel",
+        "values": [
+          "2/3 통과\n유지 · 중단 또는 추가 응답 · 유지",
+          "3/3 통과\n유지 · 유지 · 유지"
+        ]
+      },
+      {
+        "name": "“그렇지”",
+        "kind": "backchannel",
+        "values": [
+          "3/3 통과\n유지 · 유지 · 유지",
+          "3/3 통과\n유지 · 유지 · 유지"
+        ]
+      },
+      {
+        "name": "“그래요”",
+        "kind": "backchannel",
+        "values": [
+          "3/3 통과\n유지 · 유지 · 유지",
+          "3/3 통과\n유지 · 유지 · 유지"
+        ]
+      },
+      {
+        "name": "다시 한 번만요",
+        "kind": "interrupt",
+        "values": [
+          "3/3 통과\n재생 885 · 908 · 829 ms\n수신 885 · 908 · 829 ms",
+          "3/3 통과\n재생 520 · 554 · 557 ms\n수신 717 · 762 · 786 ms"
+        ]
+      },
+      {
+        "name": "통화가 왜 끊기죠?",
+        "kind": "interrupt",
+        "values": [
+          "3/3 통과\n재생 759 · 877 · 668 ms\n수신 759 · 877 · 668 ms",
+          "3/3 통과\n재생 616 · 615 · 607 ms\n수신 802 · 821 · 810 ms"
+        ]
+      },
+      {
+        "name": "그것도 문제지",
+        "kind": "interrupt",
+        "values": [
+          "3/3 통과\n재생 892 · 903 · 850 ms\n수신 892 · 903 · 850 ms",
+          "3/3 통과\n재생 588 · 642 · 466 ms\n수신 588 · 885 · 861 ms"
+        ]
+      },
+      {
+        "name": "이제 끊어…",
+        "kind": "interrupt",
+        "values": [
+          "2/3 통과\n재생 823 · 856 · 1271 ms\n수신 823 · 856 · 1271 ms",
+          "3/3 통과\n재생 546 · 564 · 570 ms\n수신 733 · 791 · 717 ms"
+        ]
+      }
+    ],
+    "notes": [
+      "같은 발화와 회차끼리 비교한 12쌍 모두 빠른 중단을 켰을 때 재생이 먼저 멈췄습니다. 수신 종료 중앙값 차이는 78 ms였습니다. 중단을 결정하면 서버의 응답을 기다리지 않고 브라우저에서 먼저 소리를 낮춘 효과가 큽니다.",
+      "빠른 중단을 켠 12건 모두 다음 답변의 첫 음성이 출력됐습니다. 기존 방식에서는 취소 뒤 기존 음성이 다시 들려 1.27초까지 이어진 사례가 한 번 있었습니다. 중단 중앙값에는 이 사례도 포함했습니다.",
+      "기존 설정은 “예”가 영어로 전사된 한 번에 답변을 끊었습니다. 빠른 중단은 짧은 영어 긍정 표현도 확인합니다. 서로 다른 맞장구 3개를 반복한 결과라 다른 표현이나 긴 맞장구에서 같은 성능을 보장하지 않습니다.",
+      "두 설정 모두 02 맞장구 구분 · 자동을 사용했습니다. 선별된 어르신 음성 7개를 설정별로 3회씩 새 WebRTC 세션에서 재생했습니다. 발화를 겹친 시점은 AI 발화 시작 약 0.75초, 1.25초, 0.95초 뒤입니다. AI가 쉬는 구간에 걸린 두 시도는 제외하고 시점을 약 0.1초 늦춰 재시험했습니다.",
+      "맞장구는 별도 답변이나 중단 없이 발화가 끝난 뒤에도 0.6초 이상 원래 답변이 이어져야 통과합니다. 끼어들기는 1초 안에 재생이 멈추고 취소 이벤트, 어르신 전사와 다음 답변 음성이 확인돼야 통과합니다. 전사와 답변 내용의 정확도는 별도입니다.",
+      "강한 말소리가 460 ms 이상 이어지면 일찍 중단할 수 있고, 약한 음성은 기존 620 ms 기준을 유지합니다. 브라우저에서 같은 시계로 WebRTC 수신과 음량 조절 후 출력을 기록했습니다. 스피커 자체와 전화망의 지연은 포함하지 않았습니다. 일반 응답과 이어 말하기는 이번 재시험에서 제외했습니다."
+    ]
+  },
+  "speedRetest": {
+    "title": "02 일반 응답 속도 재시험",
+    "intro": "02의 브라우저 기본값으로 짧은 무음 감지와 빠른 중단을 선택했습니다. 일반 응답 중앙값은 2.89초에서 1.91초로 줄었습니다. 2초 안에 답한 횟수는 12회 중 1회에서 10회로 늘었고, 평균은 3.01초에서 2.07초로 줄었습니다.",
+    "variants": [
+      {
+        "name": "기존 · 의미 감지",
+        "n": 34,
+        "selected": false,
+        "medianMs": 2885.0,
+        "p90Ms": 3830,
+        "stopMs": 585.0,
+        "under2": [
+          1,
+          12
+        ],
+        "pause": [
+          8,
+          8
+        ],
+        "backchannel": [
+          6,
+          6
+        ],
+        "interrupt": [
+          8,
+          8
+        ]
+      },
+      {
+        "name": "변경 · 짧은 무음 감지",
+        "n": 34,
+        "selected": true,
+        "medianMs": 1912.5,
+        "p90Ms": 3611,
+        "stopMs": 565.0,
+        "under2": [
+          10,
+          12
+        ],
+        "pause": [
+          8,
+          8
+        ],
+        "backchannel": [
+          6,
+          6
+        ],
+        "interrupt": [
+          8,
+          8
+        ]
+      }
+    ],
+    "cases": [
+      {
+        "name": "일반 응답 · 짧은 전화 인사",
+        "values": [
+          "1회차 · 통과 · 응답 3544 ms\n2회차 · 통과 · 응답 2099 ms\n3회차 · 통과 · 응답 4800 ms",
+          "1회차 · 통과 · 응답 1240 ms\n2회차 · 통과 · 응답 1792 ms\n3회차 · 통과 · 응답 1109 ms"
+        ]
+      },
+      {
+        "name": "일반 응답 · 저녁을 미리 먹은 이유",
+        "values": [
+          "1회차 · 통과 · 응답 2889 ms\n2회차 · 통과 · 응답 2881 ms\n3회차 · 통과 · 응답 2780 ms",
+          "1회차 · 통과 · 응답 1756 ms\n2회차 · 통과 · 응답 1945 ms\n3회차 · 통과 · 응답 1937 ms"
+        ]
+      },
+      {
+        "name": "일반 응답 · 작은 소리로 말하기",
+        "values": [
+          "1회차 · 통과 · 응답 3054 ms\n2회차 · 통과 · 응답 3830 ms\n3회차 · 통과 · 응답 2710 ms",
+          "1회차 · 통과 · 응답 1987 ms\n2회차 · 통과 · 응답 3841 ms\n3회차 · 통과 · 응답 3611 ms"
+        ]
+      },
+      {
+        "name": "일반 응답 · 말씀하세요",
+        "values": [
+          "1회차 · 통과 · 응답 1998 ms\n2회차 · 통과 · 응답 2488 ms\n3회차 · 통과 · 응답 3038 ms",
+          "1회차 · 통과 · 응답 1989 ms\n2회차 · 통과 · 응답 1768 ms\n3회차 · 통과 · 응답 1888 ms"
+        ]
+      },
+      {
+        "name": "이어 말하기 · 주차 이야기 · 1.02초 쉼",
+        "values": [
+          "1회차 · 통과 · 응답 5103 ms · 전사 2개를 한 번에 처리\n2회차 · 통과 · 응답 2381 ms · 전사 2개를 한 번에 처리",
+          "1회차 · 통과 · 응답 1314 ms · 전사 2개를 한 번에 처리\n2회차 · 통과 · 응답 1964 ms · 전사 2개를 한 번에 처리"
+        ]
+      },
+      {
+        "name": "이어 말하기 · 주차 이야기 · 1.65초 쉼",
+        "values": [
+          "1회차 · 통과 · 응답 2156 ms · 전사 2개를 한 번에 처리\n2회차 · 통과 · 응답 2023 ms · 전사 2개를 한 번에 처리",
+          "1회차 · 통과 · 응답 1548 ms · 전사 2개를 한 번에 처리\n2회차 · 통과 · 응답 1721 ms · 전사 2개를 한 번에 처리"
+        ]
+      },
+      {
+        "name": "이어 말하기 · 주차 이야기 · 2.30초 쉼",
+        "values": [
+          "1회차 · 통과 · 응답 6122 ms\n2회차 · 통과 · 응답 2436 ms · 전사 2개를 한 번에 처리",
+          "1회차 · 통과 · 응답 1335 ms · 전사 2개를 한 번에 처리\n2회차 · 통과 · 응답 1298 ms · 전사 2개를 한 번에 처리"
+        ]
+      },
+      {
+        "name": "이어 말하기 · 식사 이야기 · 2.29초 쉼",
+        "values": [
+          "1회차 · 통과 · 응답 2242 ms · 전사 2개를 한 번에 처리\n2회차 · 통과 · 응답 2029 ms · 전사 2개를 한 번에 처리",
+          "1회차 · 통과 · 응답 1235 ms · 전사 2개를 한 번에 처리\n2회차 · 통과 · 응답 1571 ms · 전사 2개를 한 번에 처리"
+        ]
+      },
+      {
+        "name": "맞장구 · 짧은 “예”",
+        "values": [
+          "1회차 · 통과\n2회차 · 통과",
+          "1회차 · 통과\n2회차 · 통과"
+        ]
+      },
+      {
+        "name": "맞장구 · “그렇지”",
+        "values": [
+          "1회차 · 통과\n2회차 · 통과",
+          "1회차 · 통과\n2회차 · 통과"
+        ]
+      },
+      {
+        "name": "맞장구 · “그래요”",
+        "values": [
+          "1회차 · 통과\n2회차 · 통과",
+          "1회차 · 통과\n2회차 · 통과"
+        ]
+      },
+      {
+        "name": "끼어들기 · 다시 한 번만요",
+        "values": [
+          "1회차 · 통과 · 재생 중단 538 ms · 수신 중단 698 ms\n2회차 · 통과 · 재생 중단 543 ms · 수신 중단 786 ms",
+          "1회차 · 통과 · 재생 중단 532 ms · 수신 중단 791 ms\n2회차 · 통과 · 재생 중단 533 ms · 수신 중단 709 ms"
+        ]
+      },
+      {
+        "name": "끼어들기 · 통화가 왜 끊기죠?",
+        "values": [
+          "1회차 · 통과 · 재생 중단 608 ms · 수신 중단 810 ms\n2회차 · 통과 · 재생 중단 616 ms · 수신 중단 834 ms",
+          "1회차 · 통과 · 재생 중단 613 ms · 수신 중단 613 ms\n2회차 · 통과 · 재생 중단 535 ms · 수신 중단 818 ms"
+        ]
+      },
+      {
+        "name": "끼어들기 · 그것도 문제지",
+        "values": [
+          "1회차 · 통과 · 재생 중단 642 ms · 수신 중단 759 ms\n2회차 · 통과 · 재생 중단 634 ms · 수신 중단 821 ms",
+          "1회차 · 통과 · 재생 중단 637 ms · 수신 중단 853 ms\n2회차 · 통과 · 재생 중단 637 ms · 수신 중단 856 ms"
+        ]
+      },
+      {
+        "name": "끼어들기 · 이제 끊어…",
+        "values": [
+          "1회차 · 통과 · 재생 중단 554 ms · 수신 중단 554 ms\n2회차 · 통과 · 재생 중단 562 ms · 수신 중단 749 ms",
+          "1회차 · 통과 · 재생 중단 568 ms · 수신 중단 781 ms\n2회차 · 통과 · 재생 중단 562 ms · 수신 중단 748 ms"
+        ]
+      }
+    ],
+    "notes": [
+      "시니어콜 브라우저 후보 중에서는 02를 우선 추천합니다. 앞서 시험한 01·03은 맞장구를 모두 새 발화로 처리했고, 09는 끼어들기를 한 번도 받아들이지 못했습니다. AA는 실제 통화 녹음이라 속도와 성공률을 직접 비교하기 어렵습니다.",
+      "일반 발화 4개를 각각 3회, 나머지 11개를 각각 2회 재생했습니다. 통화 3건에서 선별한 음성을 반복한 결과입니다. 2초를 넘은 두 건은 같은 작은 목소리 사례로, 문장이 미완성으로 전사되어 3.61초와 3.84초가 걸렸습니다. 말뜻을 정확히 이해했는지는 판정하지 않았습니다.",
+      "두 설정 모두 gpt-realtime-2.1과 빠른 중단을 사용했습니다. 의미 감지 대신 무음 120ms, 임계값 0.45, 앞쪽 여유 300ms로 발화를 나누자 종료 감지 중앙값이 1.32초에서 0.47초로 줄었습니다. 응답 요청부터 첫 출력까지는 0.98초에서 0.92초로 줄었습니다.",
+      "이어 말하기 8건 모두 새 설정에서 전사가 둘로 나뉘었습니다. 브라우저가 첫 응답을 보류하고 1.02~2.30초 쉰 뒷말까지 받은 뒤 한 번만 답했습니다. 뒷말 종료 후 첫 응답 중앙값은 2.31초에서 1.44초로 줄었습니다. 짧은 머뭇거림이나 세 번 이상 나눠 말할 때도 같은 결과가 나올지는 확인하지 못했습니다.",
+      "브라우저 재생 중단 중앙값은 585ms에서 565ms로 바뀌었습니다. 원격 음성 수신 종료는 773ms와 786ms였습니다. AI와 발화가 겹쳤는지 확인되지 않은 2회와 취소 오류가 표시된 기존 설정 1회는 같은 사례로 재측정했습니다. 표에는 판정 가능한 68회가 들어 있습니다.",
+      "별도 예비 시험에서 무음 240ms로 매번 전사를 기다렸을 때 일반 발화 4개의 중앙값은 2.20초였습니다. 120ms에서 추론량을 최소로 낮춘 4건의 응답 요청부터 첫 출력까지는 중앙값 0.90초였습니다. 추론 설정은 유지했습니다. 예비 시험은 위 집계에서 제외했습니다."
+    ]
+  }
+}

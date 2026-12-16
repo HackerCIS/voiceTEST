@@ -1,8 +1,11 @@
-import { formatDuration } from "./latency.js?v=20261030-v4pair";
-import { createLatencyDashboard } from "./latency-ui.js?v=20261030-v4pair";
+import { formatDuration } from "./latency.js?v=20261215-sohri";
+import { createLatencyDashboard } from "./latency-ui.js?v=20261215-sohri";
 import { createPhoneSession, normalizePhoneNumber, phoneStatusLabel } from "./phone-client.js?v=20260917-2";
 import { connectLivekitTranscript } from "./livekit-transcript.js?v=20261008-transcript";
 import { decodeBase64, playPcmBytes } from "./v4-client.js?v=20261030-v4pipe";
+import { createSohriSession } from "./sohri-client.js";
+import { createTurnControl, monitorCall } from "./openai-turns.js?v=20261216-speed";
+import { clearConformer, compareConformer, loadSohriOptions, readSohriSettings, showSohriSettings } from "./sohri-ui.js";
 
 const MODE_INFO = {
   elevenlabs: {
@@ -17,7 +20,7 @@ const MODE_INFO = {
     label: "OpenAI Realtime",
     provider: "OpenAI Realtime",
     fallbackModel: "gpt-realtime-2.1",
-    description: "음성을 바로 듣고, 글로 옮기지 않은 채 말로 답합니다.",
+    description: "음성을 직접 듣고 말합니다. 맞장구 구분을 켜면 음량과 전사도 함께 사용합니다.",
   },
   hybrid: {
     number: "03",
@@ -31,8 +34,8 @@ const MODE_INFO = {
     label: "ClawOps Phone",
     supportsLatency: false,
     provider: "ClawOps Phone",
-    fallbackModel: "gpt-realtime · 070",
-    description: "브라우저가 아니라 070 전화입니다. 받으면 OpenAI Realtime이 이야기합니다.",
+    fallbackModel: "gpt-realtime-2.1 · 070",
+    description: "070 전화로 OpenAI Realtime과 대화합니다. 수신과 발신 모두 전화 턴 감지 방식을 고를 수 있습니다.",
   },
   livekit_phone: {
     number: "05",
@@ -63,6 +66,13 @@ const MODE_INFO = {
     provider: "ElevenLabs v4 + OpenAI",
     fallbackModel: "v4 · gpt-5.4",
     description: "07과 같은 듣고 답하는 구조입니다. 목소리만 Eleven v4입니다. 프롬프트와 목소리 ID는 07과 같습니다.",
+  },
+  sohri: {
+    number: "09",
+    label: "MAGO Sohri",
+    provider: "MAGO · WebRTC",
+    fallbackModel: "Sohri Realtime",
+    description: "AI가 말하는 동안에는 음성을 인식하지 않습니다. ‘듣는 중’에 말씀해 주세요. 음성 응답 시간은 전사 수신부터 측정합니다.",
   },
 };
 
@@ -109,6 +119,14 @@ const elements = {
   phoneNumber: document.querySelector("#phone-to-number"),
   phoneFromNumber: document.querySelector("#phone-from-number"),
   phoneHelp: document.querySelector("#phone-help"),
+  phoneProfile: document.querySelector("#phone-profile"),
+  phoneProfileHint: document.querySelector("#phone-profile-hint"),
+  livePanel: document.querySelector("#live-panel"),
+  phoneMetrics: document.querySelector("#phone-metrics"),
+  phoneResponse: document.querySelector("#phone-response"),
+  phoneStop: document.querySelector("#phone-stop"),
+  phoneIgnored: document.querySelector("#phone-ignored"),
+  phoneInterrupted: document.querySelector("#phone-interrupted"),
   livekitSettings: document.querySelector("#livekit-settings"),
   livekitDirections: [...document.querySelectorAll('[name="livekit-direction"]')],
   livekitDestination: document.querySelector("#livekit-destination"),
@@ -119,9 +137,17 @@ const elements = {
   livekitLegend: document.querySelector("#livekit-legend"),
   livekitChecklist: document.querySelector("#livekit-checklist"),
   livekitHelp: document.querySelector("#livekit-help"),
+  sohriSettings: document.querySelector("#sohri-settings"),
+  openaiSettings: document.querySelector("#openai-settings"),
+  profile: document.querySelector("#openai-profile"),
+  quick: document.querySelector("#openai-quick"),
+  profileHint: document.querySelector("#openai-hint"),
+  sohriCancel: document.querySelector("#sohri-cancel"),
+  tokenLabel: document.querySelector("#token-label"),
 };
 
-let selectedMode = "elevenlabs";
+const linkedMode = location.hash.slice(1);
+let selectedMode = Object.hasOwn(MODE_INFO, linkedMode) ? linkedMode : "elevenlabs";
 let activeSession = null;
 let currentRunId = null;
 let isConnecting = false;
@@ -129,6 +155,7 @@ let uiConnected = false;
 let isMuted = false;
 let healthData = null;
 let isAssistantSpeaking = false;
+let loadingSohriOptions = false;
 let phoneDirection = "inbound";
 let livekitDirection = "inbound";
 
@@ -151,6 +178,7 @@ function resetMetrics() {
   elements.connectMetric.textContent = "—";
   elements.turnMetric.textContent = "0";
   elements.tokenMetric.textContent = "—";
+  renderPhoneMetrics();
 }
 
 function beginMetrics() {
@@ -221,6 +249,7 @@ function updateControls() {
   const livekitMode = isLivekitMode();
   const gptLiveMode = selectedMode === "gpt_live_phone";
   const phoneMode = clawopsMode || livekitMode;
+  const sohriMode = selectedMode === "sohri";
   const outbound = clawopsMode
     ? phoneDirection === "outbound"
     : livekitDirection === "outbound";
@@ -229,17 +258,40 @@ function updateControls() {
       ? !elements.phoneNumber.value.trim()
       : !elements.livekitNumber?.value.trim()
   );
-  elements.start.disabled = busy || !isModeConfigured() || needsOutboundNumber;
+  elements.start.disabled = busy || !isModeConfigured() || needsOutboundNumber || (sohriMode && (!healthData || loadingSohriOptions));
   elements.stop.disabled = !busy;
   elements.mute.disabled = !uiConnected || phoneMode;
   elements.messageInput.disabled = phoneMode;
-  elements.send.disabled = phoneMode || !activeSession || !uiConnected || Boolean(dashboard.tracker.pending) || isAssistantSpeaking;
+  elements.send.disabled = phoneMode || !activeSession || !uiConnected || Boolean(dashboard.tracker.pending) || isAssistantSpeaking || Boolean(activeSession?.turnPending);
   elements.send.textContent = dashboard.tracker.pending ? "측정 중…" : "이 문장 보내기";
   elements.modeButtons.forEach((button) => {
     button.disabled = busy;
   });
   elements.sessionPanel.classList.toggle("phone-mode", phoneMode);
+  elements.sohriSettings.hidden = !sohriMode;
+  elements.openaiSettings.hidden = selectedMode !== "openai_realtime";
+  elements.profile.disabled = busy;
+  elements.quick.disabled = busy;
+  elements.quick.closest("label").hidden = !elements.profile.value.startsWith("adaptive");
+  elements.profileHint.textContent = elements.profile.value.startsWith("adaptive")
+    ? elements.quick.checked
+      ? "짧은 맞장구는 넘기고, 말씀이 이어지면 브라우저에서 답변 소리를 먼저 멈춥니다."
+      : "AI가 말하는 동안 짧은 맞장구는 넘기고, 긴 발화나 새 요청에 말을 멈춥니다."
+    : "말소리를 감지하면 진행 중인 AI 답변을 바로 멈춥니다.";
+  if (elements.profile.value === "adaptive_server") {
+    elements.profileHint.textContent += " 120ms 무음으로 발화를 나누고, 말끝이 미완성이면 최대 2.6초 기다립니다.";
+  }
+  elements.sohriSettings.disabled = busy || loadingSohriOptions;
+  elements.sohriCancel.hidden = !sohriMode || !uiConnected;
+  elements.tokenLabel.textContent = sohriMode ? "AI 응답" : "OpenAI 토큰";
   elements.phoneSettings.hidden = !clawopsMode;
+  elements.phoneProfile.disabled = busy;
+  const optimizedPhone = clawopsMode && elements.phoneProfile.value === "adaptive_server";
+  elements.phoneMetrics.hidden = !optimizedPhone;
+  elements.livePanel.hidden = optimizedPhone;
+  elements.phoneProfileHint.textContent = optimizedPhone
+    ? "120ms 무음으로 발화를 나눕니다. 짧은 맞장구는 넘기고, 끼어들면 AI가 빠르게 말을 멈춥니다."
+    : "OpenAI가 말의 의미로 응답 시점을 판단하고, 말소리를 감지하면 답변을 멈춥니다.";
   if (elements.livekitSettings) elements.livekitSettings.hidden = !livekitMode;
   elements.phoneDestination.hidden = !outbound || !clawopsMode;
   elements.phoneNumber.disabled = busy;
@@ -250,7 +302,7 @@ function updateControls() {
   elements.phoneFromNumber.textContent = healthData?.modes?.clawops?.fromNumber || "설정 필요";
   elements.phoneHelp.textContent = outbound
     ? "전화를 걸면 입력한 번호로 전화가 옵니다. 전화를 받아 AI와 대화해 주세요."
-    : "수신 대기를 시작한 뒤 내 070 번호로 전화해 주세요.";
+    : "수신 대기를 시작한 뒤 내 070 번호로 전화해 주세요. 착신이 SIP로 설정된 번호는 발신 전화로 먼저 시험하세요.";
   if (elements.livekitDestination) {
     elements.livekitDestination.hidden = !livekitMode || !outbound;
   }
@@ -304,6 +356,7 @@ function updateControls() {
 }
 
 function clearTranscript() {
+  clearConformer(selectedMode === "sohri" && uiConnected);
   transcriptNodes.clear();
   elements.transcript.replaceChildren();
   const emptyMessage = document.createElement("p");
@@ -369,6 +422,7 @@ function appendMessage(role, message) {
 }
 
 function resetSessionUi(reason = "연결 종료") {
+  if (selectedMode === "sohri") showSohriSettings(null);
   activeSession = null;
   currentRunId = null;
   isConnecting = false;
@@ -419,6 +473,13 @@ function selectMode(mode) {
     : MODE_INFO[mode].description;
   showError("");
   clearTranscript();
+  if (mode === "sohri" && healthData && isModeConfigured() && !loadingSohriOptions) {
+    loadingSohriOptions = true;
+    loadSohriOptions(requestJson).finally(() => {
+      loadingSohriOptions = false;
+      updateControls();
+    });
+  }
   resetMetrics();
   dashboard.selectMode(mode);
   setStatus("연결 대기", "idle");
@@ -599,12 +660,18 @@ function requestInitialRealtimeGreeting(dataChannel) {
   });
 }
 
+elements.profile.addEventListener("change", updateControls);
+elements.quick.addEventListener("change", updateControls);
+
 async function startOpenAIRealtimeSession(runId) {
   if (!navigator.mediaDevices?.getUserMedia) {
     throw new Error("이 브라우저에서는 마이크를 사용할 수 없습니다.");
   }
 
-  const token = await requestJson("/api/openai/realtime-token", { method: "POST" });
+  const profile = elements.profile.value;
+  const quick = elements.quick.checked && profile.startsWith("adaptive");
+  const token = await requestJson(`/api/openai/realtime-token?profile=${encodeURIComponent(profile)}`, { method: "POST" });
+  if (token.profile !== profile) throw new Error("서버가 선택한 턴 설정을 적용하지 못했습니다. 서버를 다시 시작해 주세요.");
   if (runId !== currentRunId) throw new Error("연결이 취소되었습니다.");
   const mediaStream = await navigator.mediaDevices.getUserMedia({ audio: true });
   if (runId !== currentRunId) {
@@ -623,7 +690,10 @@ async function startOpenAIRealtimeSession(runId) {
   microphoneTrack.enabled = false;
   peerConnection.addTrack(microphoneTrack, mediaStream);
   peerConnection.ontrack = (event) => {
-    audioElement.srcObject = event.streams[0];
+    const remote = event.streams[0] ?? new MediaStream([event.track]);
+    audioElement.muted = Boolean(audio);
+    audioElement.srcObject = remote;
+    audio?.play(remote).catch(() => showError("브라우저에서 오디오 재생을 허용해 주세요."));
     audioElement.play().catch((error) => {
       console.error("OpenAI Realtime audio playback failed", error);
       showError("브라우저가 Realtime 음성 재생을 막았습니다. 연결을 종료한 뒤 다시 시작해 주세요.");
@@ -637,10 +707,28 @@ async function startOpenAIRealtimeSession(runId) {
   let activeAudioResponseId = null;
   const assistantDrafts = new Map();
   const deliveredAssistantItems = new Set();
+  let audio;
+  const control = profile.startsWith("adaptive") ? createTurnControl({
+    quick,
+    silence: muted => audio.silence(muted),
+    eagerness: ({ adaptive_low: "low", adaptive_high: "high" })[profile] ?? "auto",
+    send: event => sendRealtimeEvent(dataChannel, event),
+    decision: action => {
+      window.dispatchEvent(new CustomEvent("voice-turn", { detail: action }));
+      if (action === "wait") elements.modeBadge.textContent = "이어 말하기 대기";
+    },
+    begin: (key, at) => noteUserTurn("voice", "openai.input_audio_buffer.speech_stopped", { key, at }),
+    onIgnore: speaking => {
+      elements.modeBadge.textContent = speaking ? "AGENT 말하는 중" : "듣는 중";
+      queueMicrotask(updateControls);
+    },
+  }) : null;
 
   const cleanup = () => {
     if (closed) return;
     closed = true;
+    control?.close();
+    audio?.close();
     dataChannel.close();
     peerConnection.close();
     mediaStream.getTracks().forEach((track) => track.stop());
@@ -686,13 +774,15 @@ async function startOpenAIRealtimeSession(runId) {
       }
     }
 
+    control?.event(event);
     if (event.type === "input_audio_buffer.speech_started") {
       elements.modeBadge.textContent = "사용자 말하는 중";
       dashboard.tracker.cancel("interrupted");
+      updateControls();
     }
     if (event.type === "input_audio_buffer.speech_stopped") {
       elements.modeBadge.textContent = "응답 대기";
-      noteUserTurn("voice", "openai.input_audio_buffer.speech_stopped", { key: event.item_id });
+      if (!control) noteUserTurn("voice", "openai.input_audio_buffer.speech_stopped", { key: event.item_id });
     }
     if (event.type === "conversation.item.input_audio_transcription.completed") {
       appendMessage("user", event.transcript);
@@ -751,6 +841,9 @@ async function startOpenAIRealtimeSession(runId) {
       }
     }
     if (event.type === "error") {
+      // Generation can finish in the time between response.cancel and its
+      // receipt. A confirmed playback clear still ends that interruption.
+      if (control?.isSettledCancellation(event)) return;
       dashboard.tracker.cancel("failed");
       isAssistantSpeaking = false;
       if (initialGreetingRequested && !initialGreetingCompleted) {
@@ -794,6 +887,7 @@ async function startOpenAIRealtimeSession(runId) {
   });
 
   try {
+    if (control) audio = monitorCall(mediaStream, control.loud);
     const offer = await peerConnection.createOffer();
     await peerConnection.setLocalDescription(offer);
     const sdpResponse = await fetch("https://api.openai.com/v1/realtime/calls", {
@@ -823,6 +917,7 @@ async function startOpenAIRealtimeSession(runId) {
   if (runId === currentRunId) markConnected(sessionId || `${token.model} · ${token.voice}`);
   return {
     id: sessionId,
+    get turnPending() { return control?.pending; },
     end: async () => cleanup(),
     setMuted: (muted) => {
       microphoneTrack.enabled = !muted;
@@ -848,18 +943,41 @@ async function startClawopsSession(runId) {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       mode: phoneDirection,
+      profile: elements.phoneProfile.value,
       toNumber: phoneDirection === "outbound" ? normalizePhoneNumber(elements.phoneNumber.value) : "",
     }),
   });
   return attachPhoneSession(runId, data);
 }
 
+function renderPhoneMetrics(values) {
+  const count = n => Number.isFinite(n) ? `${n}회` : "—";
+  for (const [node, value] of [
+    [elements.phoneResponse, formatDuration(values?.lastResponseMs)],
+    [elements.phoneStop, formatDuration(values?.lastStopMs)],
+    [elements.phoneIgnored, count(values?.ignored)],
+    [elements.phoneInterrupted, count(values?.interrupted)],
+  ]) {
+    if (node.textContent !== value) node.textContent = value;
+  }
+}
+
 function attachPhoneSession(runId, data) {
   let previousStatus = null;
+  let previousCallId = null;
   const session = createPhoneSession(requestJson, data, {
     onStatus: (status) => {
       if (runId !== currentRunId) return;
       const presentation = phoneStatusLabel(status);
+      if (status.profile === "adaptive_server" || status.profile === "legacy") {
+        elements.phoneProfile.value = status.profile;
+      }
+      // A listener can accept several calls. Retain the last reading between calls.
+      if (status.callId && status.callId !== previousCallId) {
+        previousCallId = status.callId;
+        renderPhoneMetrics();
+      }
+      if (status.turnMetrics) renderPhoneMetrics(status.turnMetrics);
       showError(status.error || "");
       if (status.status !== previousStatus) {
         let message = presentation.label;
@@ -1237,6 +1355,51 @@ async function startV4Session(runId, tts = "turbo") {
   };
 }
 
+async function startSohriSession(runId) {
+  clearConformer();
+  const settings = readSohriSettings();
+  elements.sohriCancel.disabled = true;
+  let answers = 0;
+  const session = createSohriSession(settings, {
+    onMic: compareConformer,
+    onSession(data) {
+      if (data?.id) elements.sessionId.textContent = data.id;
+      if (data?.sohri) showSohriSettings(data.sohri);
+    },
+    onState(label, busy, cancellable = false) {
+      isAssistantSpeaking = busy;
+      elements.modeBadge.textContent = label;
+      elements.sohriCancel.disabled = !cancellable;
+      updateControls();
+    },
+    onTranscript(text, key) {
+      if (noteUserTurn("transcript", "sohri.input_audio_transcription.completed", { key })) {
+        appendMessage("user", text);
+      }
+    },
+    onCaption(text, turn) {
+      answers = turn ?? answers + 1;
+      elements.tokenMetric.textContent = String(answers);
+      appendMessage("agent", text);
+    },
+    onAudio(id, greeting) {
+      dashboard.tracker.bindResponse(id, { greeting });
+      noteAssistantStarted("sohri.tts_stream_start", id);
+    },
+    onFailure(message, reason) {
+      dashboard.tracker.cancel(reason);
+      showError(message);
+    },
+    onEnd(reason) {
+      handleUnexpectedDisconnect(runId, reason);
+    },
+  });
+  // Make Stop effective while mic permission, ICE or the SDP request is pending.
+  activeSession = session;
+  await session.connect();
+  return session;
+}
+
 async function startSelectedMode() {
   if (activeSession || isConnecting || !isModeConfigured()) return;
 
@@ -1264,24 +1427,22 @@ async function startSelectedMode() {
   isConnecting = true;
   showError("");
   beginMetrics();
-  dashboard.beginSession({ mode: selectedMode, model: modeModel(selectedMode), sessionId: runId });
+  const quick = elements.profile.value.startsWith("adaptive") && elements.quick.checked;
+  const profileLabel = selectedMode === "openai_realtime" ? " · " + elements.profile.selectedOptions[0].textContent + (quick ? " · 빠른 중단" : "") : "";
+  dashboard.beginSession({ mode: selectedMode, model: modeModel(selectedMode) + profileLabel, sessionId: runId });
   setStatus("연결 준비 중…", "connecting");
   elements.modeBadge.textContent = "CONNECTING";
   updateControls();
 
   try {
-    const session =
-      isLivekitMode()
-        ? await startLivekitSession(runId)
-        : selectedMode === "clawops"
-          ? await startClawopsSession(runId)
-          : selectedMode === "openai_realtime"
-            ? await startOpenAIRealtimeSession(runId)
-            : selectedMode === "v4_turbo"
-              ? await startV4Session(runId, "turbo")
-              : selectedMode === "v4"
-                ? await startV4Session(runId, "v4")
-                : await startElevenLabsSession(selectedMode, runId);
+    let session;
+    if (isLivekitMode()) session = await startLivekitSession(runId);
+    else if (selectedMode === "clawops") session = await startClawopsSession(runId);
+    else if (selectedMode === "openai_realtime") session = await startOpenAIRealtimeSession(runId);
+    else if (selectedMode === "v4_turbo") session = await startV4Session(runId, "turbo");
+    else if (selectedMode === "v4") session = await startV4Session(runId, "v4");
+    else if (selectedMode === "sohri") session = await startSohriSession(runId);
+    else session = await startElevenLabsSession(selectedMode, runId);
 
     if (currentRunId !== runId) {
       await session.end();
@@ -1371,6 +1532,14 @@ elements.modeButtons.forEach((button) => {
 
 elements.start.addEventListener("click", startSelectedMode);
 elements.stop.addEventListener("click", stopSession);
+elements.sohriCancel.addEventListener("click", () => {
+  try {
+    activeSession?.cancel();
+    elements.sohriCancel.disabled = true;
+  } catch (error) {
+    showError(error.message);
+  }
+});
 
 elements.phoneDirections.forEach((input) => {
   input.addEventListener("change", () => {
@@ -1380,6 +1549,7 @@ elements.phoneDirections.forEach((input) => {
     if (phoneDirection === "outbound") elements.phoneNumber.focus();
   });
 });
+elements.phoneProfile.addEventListener("change", updateControls);
 elements.phoneNumber.addEventListener("input", () => {
   showError("");
   updateControls();

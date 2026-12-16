@@ -1,0 +1,650 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>시니어콜 음성 대화 성능 비교 | Voice Lab 최종 점검</title>
+<style>
+:root{--ink:#152e31;--muted:#52686b;--line:#dce5e4;--paper:#fff;--bg:#f3f6f5;--green:#006c58;--mint:#dcf5eb;--orange:#a24b0b;--light:#f6f9f8;--radius:20px;--gap:clamp(18px,3vw,38px)}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:88px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;word-break:keep-all;overflow-wrap:anywhere;letter-spacing:-.025em;font-variant-numeric:tabular-nums}
+h1,h2,h3,h4,p,dl,dd,figure{margin:0}
+.wrap{width:min(1160px,calc(100% - 72px));margin-inline:auto}
+a{color:inherit;text-decoration:none}
+button,summary{cursor:pointer}
+button{font:inherit;color:inherit;border:0;background:none;letter-spacing:inherit}
+:focus-visible{outline:3px solid #308bef;outline-offset:3px}
+svg{display:block;flex:none}
+.top{position:sticky;top:0;z-index:2;background:#fff;border-bottom:1px solid var(--line)}
+.bar,.brand,nav,.link,.eyebrow,.row,.key,.tag,.eyeline,.mini,.plotline{display:flex;align-items:center}
+.bar{min-height:69px;gap:24px;justify-content:space-between}
+.brand{gap:10px;letter-spacing:.07em;font:800 17px/1.2 -apple-system,BlinkMacSystemFont,sans-serif}
+.brand svg{color:#008674}
+nav{gap:clamp(18px,3vw,42px);font-size:14px;font-weight:600;color:var(--muted)}
+nav a{padding:12px 0}
+nav a:hover,.link:hover,summary:hover{color:var(--green)}
+.link{display:inline-flex;gap:8px;min-height:40px;padding:7px 15px;border:1px solid #d1ddda;border-radius:10px;font-size:14px;font-weight:600;background:white}
+.link:hover{background:#f0faf6;border-color:#8dbdb1}
+main{padding-top:28px}
+.hero{position:relative;display:grid;grid-template-columns:1.08fr 1fr;align-items:center;gap:4%;isolation:isolate;overflow:hidden;background:radial-gradient(ellipse at 85% 140%,#12655b,transparent 61%),linear-gradient(118deg,#102d32,#0c3839);color:#fff;padding:38px clamp(26px,4vw,53px) 42px;border-radius:24px}
+.wave{position:absolute;z-index:-1;left:-2%;bottom:-36px;width:65%;height:155px;opacity:.19;mask-image:linear-gradient(0deg,#000,transparent 83%)}
+.eyebrow{gap:11px;font-size:14px;font-weight:600;color:#c0d8d5;letter-spacing:0}
+.eyebrow b{color:#95efd2}
+.eyebrow i{width:3px;height:3px;border-radius:50%;background:currentColor}
+h1{font-size:clamp(32px,3.45vw,48px);line-height:1.22;letter-spacing:-.055em;margin:22px 0 16px;font-weight:740}
+h1 span{color:#93f2cd}
+.lead{color:#deeceb;font-size:16px;max-width:465px;line-height:1.72}
+.heroChart{background:#ffffff0b;border:1px solid #ffffff28;border-radius:18px;padding:23px 27px 21px;box-shadow:0 12px 40px #0c292b15}
+.eyeline{justify-content:space-between;gap:9px;flex-wrap:wrap}
+.heroChart h2{font-size:16px;letter-spacing:-.02em;color:#e5f2f0}
+.tag{gap:4px;font-size:13px;font-weight:700;border-radius:6px;padding:4px 9px;background:#b3f5d8;color:#094539}
+.big{display:flex;align-items:baseline;gap:14px;margin:9px 0 17px;line-height:1.12;letter-spacing:-.055em}
+.big strong{font-size:clamp(44px,4.7vw,65px);color:#9df7d4}
+.big .prev{font-size:clamp(29px,3.2vw,43px);color:#c1d1d1;font-weight:550}
+.big small{font-size:.49em;letter-spacing:-.04em;margin-left:4px}
+.big svg{align-self:center;color:#a8c3bf;width:8%}
+.dots{display:grid;grid-template-columns:repeat(12,1fr);gap:5px;flex:1}
+.dots i{height:13px;background:#89f2ce;border-radius:3px}
+.dots i.over{background:#78939355;border:1px solid #cbdfdf50}
+.goal{border-top:1px solid #ffffff29;padding-top:14px;font-size:13px;color:#d2e5e3}
+.goal p{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}
+.goal b{font-size:15px;color:white}
+.plotline{gap:12px;margin:5px 0}
+.plotline strong{color:white;width:61px;text-align:right;font-size:14px}
+.strip{background:white;border:1px solid var(--line);border-radius:var(--radius);margin-top:16px;display:grid;grid-template-columns:repeat(3,1fr);padding:24px 0}
+.strip article{padding:0 26px}
+.strip article+article{border-left:1px solid var(--line)}
+.key{gap:10px;font-weight:650}
+.key svg{color:var(--green)}
+.key b{margin-left:auto;color:var(--green);font-size:23px;line-height:1.2}
+.den{font-size:.82em;font-weight:550}
+.strip p{font-size:14px;color:var(--muted);margin-top:9px}
+.block{margin-top:50px}
+.sectionhead{display:flex;align-items:flex-end;justify-content:space-between;gap:15px;margin-bottom:18px}
+.kicker{color:var(--green);font-weight:720;font-size:14px;letter-spacing:.01em;margin-bottom:7px}
+h2{font-size:clamp(24px,2.5vw,31px);line-height:1.3;letter-spacing:-.045em}
+h3{font-size:20px;letter-spacing:-.035em;line-height:1.45}
+h4{font-size:17px}
+.caption,.muted,.sectionhead>p{color:var(--muted);font-size:14px}
+.sectionhead>p{max-width:420px;text-align:right}
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+.pad{padding:var(--gap)}
+table{width:100%;border-collapse:collapse;text-align:center;line-height:1.45;font-size:15px}
+th,td{padding:15px 14px;border-bottom:1px solid #e2eae8}
+thead{background:#f8faf9;color:var(--muted);font-size:14px}
+thead th{font-weight:650}
+tbody tr:last-child>*{border-bottom:0}
+th:first-child{text-align:left;padding-left:var(--gap)}
+td:last-child,th:last-child{padding-right:var(--gap)}
+th small{display:block;font-weight:400;color:var(--muted);margin-top:2px;font-size:13px}
+.matrix tbody th{font-size:16px;width:24%}
+.matrix th:nth-child(2){width:24%}
+.matrix td:last-child{white-space:nowrap}
+.matrix .feature{background:#e6f7f0;color:#075d4f}
+.speed{display:flex;align-items:center;gap:15px;justify-content:space-between}
+.speed b{white-space:nowrap;min-width:56px;text-align:right}
+.track{flex:1;background:#e9efee;height:8px;border-radius:3px;overflow:hidden}
+.track i{display:block;height:100%;background:#839c9f;border-radius:3px}
+.feature .track{background:#cfe8e0}
+.feature .track i{background:#089775}
+.ratio{font-size:16px;display:inline-block;padding:3px 10px;font-weight:700;border-radius:6px;min-width:62px}
+.all{color:#096a56}
+.some{color:#8d4a16}
+.zero{color:#9b410e;background:#fff1e6}
+.feature .ratio{background:#cdf0e0}
+.foot{background:var(--light);border-top:1px solid var(--line);padding:16px var(--gap);font-size:14px;color:var(--muted)}
+.explain{border-top:1px solid var(--line);padding:22px var(--gap)}
+.explain p{margin-top:6px;color:#3f575a}
+.compare-note{margin:0 0 19px;color:#40585c;font-size:15px;max-width:980px}
+.split{display:grid;grid-template-columns:1.14fr 1fr;gap:18px}
+.panel>p,.pad>p{margin-top:10px}
+.caption{line-height:1.65}
+.breakrow{display:grid;grid-template-columns:53px 1fr 60px;align-items:center;gap:9px;font-size:14px}
+.breakrow+.breakrow{margin-top:13px}
+.breakrow strong{text-align:right}
+.parts{display:flex;background:#f0f4f4;border-radius:6px;overflow:hidden}
+.part{height:37px;display:grid;place-items:center;font-weight:650;font-size:13px}
+.p0{background:#087764;color:#fff}
+.p1{background:#a6e5d0;color:#10463e}
+.p2{background:#546e83;color:#fff}
+.legend{display:flex;gap:16px;align-items:center;flex-wrap:wrap;font-size:13px;color:#40585c;margin:20px 0 14px}
+.legend span{display:flex;align-items:center;gap:6px}
+.legend i{width:10px;height:10px;border-radius:3px}
+.caption.after{margin-top:20px}
+.pairs{display:grid;gap:10px;margin:18px 0 10px}
+.pair{display:grid;grid-template-columns:1fr 72px 14px 72px;align-items:center;gap:9px;font-size:15px}
+.pair span:nth-child(2),.pair strong{text-align:right}
+.pair span:nth-child(2),.pair i{color:var(--muted)}
+.pair i{font-style:normal}
+.pair strong{color:#006d57}
+.notice{padding:16px 18px;background:#fff5e9;color:#733f11;border-radius:12px;font-size:14px;line-height:1.6;margin-top:18px}
+.notice strong{display:block;font-size:15px;margin-bottom:4px}
+.inset{margin-top:18px}
+.grouphead{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.switch{display:none;flex-wrap:wrap;gap:5px}
+.enhanced .switch{display:flex}
+.switch button{padding:9px 14px;line-height:1.5;font-weight:600;font-size:14px;border-radius:8px;color:var(--muted);background:#f2f5f5}
+.switch button[aria-pressed=true]{color:white;background:var(--green)}
+.samples{margin-top:24px}
+.samples p{font-size:14px;color:var(--muted);margin:5px 0 16px}
+.compact tr>*{padding:11px 13px}
+.compact tbody th{font-weight:550}
+.compact td:last-child{color:#006854;font-weight:650}
+.compact em{color:#a3460b;font-style:normal}
+.compact i{color:#85999a;font-style:normal}
+.compact th:first-child{width:28%}
+details{border-top:1px solid var(--line);margin-top:18px}
+summary{padding-top:17px;list-style:none;font-weight:650;display:flex;align-items:center;justify-content:space-between;gap:15px;font-size:15px}
+summary::-webkit-details-marker{display:none}
+summary:after{content:"+";font:400 22px/1 sans-serif;color:var(--green)}
+details[open] summary:after{content:"−"}
+details p,details ul{font-size:14px;color:#40585c;margin:12px 0 0}
+details ul{padding-left:20px}
+li+li{margin-top:5px}
+details .compact{margin-top:14px}
+.phonegrid{display:grid;grid-template-columns:minmax(250px,.87fr) 1.5fr;align-items:start;gap:var(--gap)}
+.callout{display:flex;align-items:center;gap:14px}
+.callout svg{width:48px;height:48px;padding:12px;background:#dff5eb;color:var(--green);border-radius:16px}
+.callout b{display:block;font-size:21px;letter-spacing:-.035em}
+.callout small{color:var(--muted);font-size:14px}
+.phonegrid p{margin-top:14px}
+.readings{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.readings div{padding:15px 19px;border-radius:12px;background:var(--light)}
+.readings dt{color:var(--muted);font-size:14px;font-weight:550}
+.readings dd{font-size:26px;letter-spacing:-.035em;font-weight:680;color:var(--green)}
+.aa{display:grid;grid-template-columns:1fr 1.28fr;gap:var(--gap)}
+.aa h3{font-size:24px}
+.aa p{margin-top:10px;font-size:15px;color:#41595d}
+.aa dl div{display:flex;gap:10px;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);font-size:15px;padding:8px 0}
+.aa dd{font-size:17px;font-weight:700;color:var(--green);white-space:nowrap}
+.aa dl div:first-child{padding-top:0}
+.aa dl div:last-child{border-bottom:0}
+.bottom{margin-top:24px;margin-bottom:42px;color:var(--muted);font-size:14px}
+.bottom summary{color:var(--ink)}
+.bottom .eyeline{border-top:1px solid #d4e0dd;padding-top:22px;margin-top:25px}
+.only-print{display:none}
+@media(max-width:980px){
+.wrap{width:calc(100% - 40px)}
+nav{gap:16px}
+.hero{grid-template-columns:1fr 1fr;padding:30px 26px}
+.heroChart{padding:18px}
+.strip article{padding:0 16px}
+.key{font-size:15px;gap:7px}
+.key b{font-size:21px}
+.key svg{width:21px}
+.strip p{font-size:13px}
+.split{grid-template-columns:1fr}
+.matrix th,.matrix td{padding:14px 8px}
+.matrix th:first-child{padding-left:18px}
+.matrix td:last-child,.matrix th:last-child{padding-right:18px}
+.matrix th:nth-child(2){width:20%}
+.sectionhead>p{max-width:300px}
+.sectionhead{align-items:start}
+.aa{grid-template-columns:1fr 1fr}
+}
+@media(max-width:780px){
+.top{position:static}
+html{scroll-padding-top:14px}
+.wrap{width:min(94%,660px)}
+.bar{padding:13px 0 9px;flex-wrap:wrap;gap:9px}
+.brand{font-size:15px}
+.link{padding:7px 11px;font-size:13px}
+nav{order:3;justify-content:space-between;gap:8px;width:100%;font-size:13px}
+nav a{padding:5px 0}
+.hero{grid-template-columns:1fr;gap:21px;border-radius:18px;padding:24px}
+.eyebrow{font-size:13px}
+main{padding-top:15px}
+h1{margin:16px 0 12px;font-size:clamp(28px,6.4vw,39px)}
+.lead{max-width:none;font-size:15px}
+.heroChart{padding:18px}
+.strip{padding:0 18px;display:block}
+.strip article{padding:15px 0}
+.strip article+article{border-left:none;border-top:1px solid var(--line)}
+.strip p{margin-top:4px;font-size:14px}
+.key b{font-size:20px}
+.block{margin-top:34px}
+.sectionhead{display:block;margin-bottom:14px}
+.sectionhead>p{max-width:none;text-align:left;margin-top:8px}
+table,tbody,tr{display:block}
+thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+tbody tr{padding:15px 18px;display:grid;grid-template-columns:1fr 1fr;gap:13px 8px;text-align:left}
+tbody tr+tr{border-top:1px solid var(--line)}
+.matrix tbody th,.compact tbody th{width:auto;grid-column:1/-1}
+.matrix tbody th,.matrix tbody td,.compact tr>*,.matrix tbody th:first-child,.matrix tbody td:last-child{padding:0;border:0}
+.matrix th small{display:inline;margin-left:10px}
+.matrix td,.compact td{display:flex;align-items:center;justify-content:space-between;gap:7px}
+.matrix td:before,.compact td:before{content:attr(data-label);color:var(--muted);font-size:13px;font-weight:500}
+.matrix td:nth-child(2){grid-column:1/-1}
+.speed{flex:1;margin-left:5px}
+.ratio{padding:1px 6px;min-width:0;text-align:center}
+.compact tbody tr{padding:15px 0;display:block}
+.compact td{margin-top:7px;justify-content:flex-end;font-size:14px}
+.compact td:before{margin-right:auto}
+.compact i{display:none}
+.compact td[data-label="변경 전"],.compact td[data-label="변경 후"]{display:block;text-align:right}
+.compact td[data-label^="변경"] i{display:inline}
+.compact td[data-label^="변경"]:before{float:left}
+.phonegrid,.aa{grid-template-columns:1fr;gap:22px}
+.panel,.strip{border-radius:16px}
+.switch button{padding:9px 12px;min-height:42px}
+.phonegrid p{font-size:15px}
+.readings div{padding:12px}
+.readings dt{font-size:13px}
+.readings dd{font-size:23px}
+h3{font-size:18px}
+.explain p{font-size:15px}
+}
+@media(max-width:480px){
+.wrap{width:calc(100% - 28px)}
+.hero{padding:22px 17px}
+.heroChart{padding:15px}
+.eyeline{gap:6px}
+.heroChart h2,.goal b{font-size:14px}
+.big{gap:10px}
+.big strong{font-size:41px}
+.big .prev{font-size:30px}
+.goal{font-size:12px}
+.tag{font-size:12px;padding:4px 7px}
+.dots{gap:3px}
+.plotline{gap:7px}
+.plotline strong{width:50px;font-size:13px}
+nav{font-size:12px;gap:5px}
+.legend{gap:8px;margin:14px 0}
+.legend span{gap:4px;font-size:12px}
+.part{font-size:11px;height:30px}
+.breakrow{font-size:13px;grid-template-columns:1fr 1fr;gap:6px}
+.parts{order:3;grid-column:1/-1}
+.pair{font-size:14px;grid-template-columns:1fr 59px 12px 59px;gap:5px}
+.switch{grid-template-columns:1fr 1fr;width:100%}
+.enhanced .switch{display:grid}
+.switch button{font-size:13px}
+.compact td{font-size:13px}
+.matrix .ratio{font-size:14px}
+.matrix td:last-child{font-size:14px}
+.matrix td:before{font-size:12px}
+.matrix tbody tr{padding:14px}
+}
+@media(max-width:375px){
+.matrix tbody tr{grid-template-columns:1fr;gap:7px}
+.matrix th small{display:block;margin-left:0}
+.heroChart .eyeline{align-items:flex-start}
+.big strong{font-size:35px}
+.compact td[data-label^="변경"]:before{display:block;float:none;text-align:left}
+.compact td[data-label^="변경"]{text-align:left}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+@page{size:A4;margin:13mm}
+@media print{
+*{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body{background:white;font-size:10pt;line-height:1.45}
+:root{--gap:16px;--radius:12px}
+.wrap{width:100%;max-width:none}
+.top{position:static}
+.bar{min-height:36px}
+nav,.link,.switch,.enhanced .switch,.screen-only,summary:after,.wave{display:none}
+.only-print{display:block}
+main{padding:12px 0 0}
+.hero{grid-template-columns:1fr 1fr;padding:22px;gap:20px;border-radius:13px}
+.heroChart{padding:14px}
+.eyebrow,.goal,.eyeline,.tag,.goal b,.plotline strong{font-size:9pt}
+h1{font-size:23pt;margin:14px 0}
+.big .prev{font-size:24pt}.big strong{font-size:32pt}
+.lead,.caption,.strip p,.foot,.sectionhead>p,.explain p,details p,details ul,.aa p,.samples p,.bottom{font-size:9pt}
+.strip{padding:14px 0;margin-top:12px}
+.strip article{padding:0 13px}
+.strip .key{font-size:10pt}
+.strip .key b{font-size:13pt}
+.strip .key svg{width:18px}
+h2{font-size:17pt}h3,h4{font-size:12pt}
+.block{margin-top:22px}
+.sectionhead{margin-bottom:12px}
+.kicker{font-size:9pt;margin-bottom:4px}
+.sectionhead>p{max-width:300px}
+.panel,.strip{border-radius:12px}
+.matrix th,.matrix td,.compact tr>*,.compact th:first-child,.compact td:last-child{padding:8px;font-size:9pt}
+.matrix tbody th,.matrix .ratio{font-size:10pt}
+.matrix th small{font-size:8pt}
+.explain,.foot,.notice{padding:12px 16px}
+.explain p{margin-top:5px}
+#optimize,#phone,#evidence{break-before:page;margin-top:0}
+.split{grid-template-columns:1.15fr 1fr;gap:10px}
+.split .pad{padding:14px}
+.parts .part{font-size:8pt;height:28px}
+.breakrow{font-size:9pt;grid-template-columns:42px 1fr 44px;gap:5px}
+.pair{font-size:9pt;grid-template-columns:1fr 50px 11px 56px;gap:5px}
+.legend{font-size:8pt;gap:7px}
+.notice,.notice strong{font-size:9pt;margin-top:10px}
+.notice strong{margin:0}
+.samples,.samples[hidden]{display:block!important;margin-top:10px}
+.samples p{margin:2px 0 5px}
+.samples tr>*{padding:5px 9px!important}
+.inset{margin-top:10px}
+.inset .compact tr>*{font-size:8.5pt}
+details{margin-top:10px}
+summary{padding-top:10px;font-size:10pt}
+.aa{grid-template-columns:1fr 1fr}
+.aa dl div,.aa dd,.readings dt{font-size:9pt}
+.readings dd{font-size:15pt}
+.phonegrid{grid-template-columns:1fr 1.34fr}
+.callout b{font-size:13pt}
+.readings div{padding:9px 13px}
+.panel,figure,table,details{break-inside:avoid}
+.bottom .eyeline{margin-top:17px;padding-top:15px}
+}
+h1{font-size:clamp(30px,3.05vw,43px)}
+.heroChart h2{font-size:15px}
+#optimize .sectionhead>p{max-width:365px}
+.caseMean .legend{margin:0}
+.caseMean .p2,.race i:first-child{background:#8097aa}
+.barcase{display:grid;grid-template-columns:165px 1fr 154px;align-items:center;gap:24px;font-size:15px}
+.race{display:grid;align-content:center;gap:4px;position:relative;min-height:49px;background:linear-gradient(to right,#eef2f2 1px,transparent 1px) 0 0/25% 100%;border-right:1px solid var(--line)}
+.race:after{content:"";height:100%;border-left:1px dashed var(--green);position:absolute;left:50%}
+.race i{background:#087764;height:9px;border-radius:0 3px 3px 0}
+.means{color:#536b73;text-align:right}
+.means b{color:#00664e}
+.slow .means b{color:#a3460b}
+.axis{margin:15px 0 4px}
+.scale{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--muted)}
+.scale b{color:var(--green)}
+figcaption{border-top:1px solid var(--line);padding-top:16px;margin-top:15px;color:#40585c;font-size:15px}
+@media(max-width:980px){.barcase{grid-template-columns:145px 1fr 136px;gap:16px;font-size:14px}}
+@media(max-width:780px){
+ h1{font-size:clamp(27px,5.5vw,36px)}
+ #optimize .sectionhead>p{max-width:none}
+ .barcase{grid-template-columns:1fr auto;gap:3px 7px;margin-top:14px}
+ .barcase.axis{display:none}
+ .barcase .race{grid-column:1/-1;grid-row:2;min-height:32px}
+ .race i{height:7px}
+ .caseMean .legend:after{content:"점선 2초";font-size:12px}
+ .caseMean .legend{gap:10px;font-size:12px}
+}
+@media(max-width:375px){h1{font-size:24px}.barcase{font-size:13px}}
+@media print{
+ h1{font-size:20pt}.heroChart h2{font-size:10pt}
+ .barcase{grid-template-columns:110px 1fr 111px;gap:14px;font-size:10pt}
+ .race{min-height:45px}
+ .compare-note{font-size:9pt;margin-bottom:12px}
+ .caseMean{margin-top:24px}
+ .caseMean figcaption{font-size:10pt}
+ #examples{break-before:page}
+ #examples .compact tr>*{padding:7px 9px!important;font-size:9pt}
+ #optimize .sectionhead>p{max-width:268px}
+ .samples p{font-size:9pt}
+}
+</style>
+</head>
+<body>
+<svg aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden" xmlns="http://www.w3.org/2000/svg">
+ <defs>
+ <symbol id="brand" viewBox="0 0 36 28"><path d="M2 12v4M8 7v14M14 2v24M20 9v10M26 5v18M32 11v6" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/></symbol>
+ <symbol id="print" viewBox="0 0 24 24"><g stroke="currentColor" fill="none" stroke-width="1.7" stroke-linejoin="round"><path d="M6 8V3h12v5M6 17H3V8h18v9h-3M6 14h12v7H6z"/><path d="M17 11h1" stroke-linecap="round"/></g></symbol>
+ <symbol id="wait" viewBox="0 0 24 24"><path d="M3 18l.8-3.4A9 9 0 1 1 9 20l-6 1zM10 8v7m4-7v7" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"/></symbol>
+ <symbol id="listen" viewBox="0 0 24 24"><path d="M2 10v4m4-7v10m4-14v18m4-13v8m4-11v14m4-9v4" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2"/></symbol>
+ <symbol id="stop" viewBox="0 0 24 24"><path d="M3 8h15l-4-4m7 12H6l4 4" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/></symbol>
+ <symbol id="tel" viewBox="0 0 24 24"><path d="M5 3h3l2 5-3 3c2 3 3 4 6 6l3-3 5 2v3c0 1.6-1.4 2.8-3.1 2.6C9.8 20.5 3.5 14.2 2.4 6.1 2.2 4.4 3.4 3 5 3Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" fill="none"/></symbol>
+ </defs>
+</svg>
+<header class="top">
+<div class="wrap bar">
+<a href="#summary" class="brand"><svg width="32" height="26" aria-hidden="true"><use href="#brand"/></svg>VOICE LAB</a>
+<nav aria-label="보고서 목차"><a href="#models">모델 비교</a><a href="#optimize">02 개선 결과</a><a href="#phone">04 전화</a><a href="#aa">AA 실서버</a><a href="#evidence">측정 기준</a></nav>
+<button class="link" type="button" id="printButton"><svg width="17" height="17" aria-hidden="true"><use href="#print"/></svg>인쇄 / PDF</button>
+</div>
+</header>
+<main class="wrap" id="summary">
+<section class="hero" aria-labelledby="headline">
+<svg class="wave" viewBox="0 0 700 155" preserveAspectRatio="none" aria-hidden="true"><g id="trace" fill="none" stroke="#85f6d8" stroke-width="1.1"></g></svg>
+<div>
+<div class="eyebrow"><b>시니어콜 최종 점검</b><i></i>2026년 12월 16일</div>
+<h1 id="headline">시니어콜에는<br><span>02 OpenAI</span>를 추천합니다</h1>
+<p class="lead">브라우저 시험에서 02는 어르신의 뒷말을 기다리고 맞장구에는 말을 이어 갔습니다. 최적화 후 일반 응답 12회 중 10회가 2초 이내였고, 평균은 2.07초였습니다.</p>
+</div>
+<figure class="heroChart">
+<div class="eyeline"><h2>02 브라우저 · 응답 중앙값</h2><span class="tag">33.7% 단축</span></div>
+<div class="big"><span class="prev">2.89<small>초</small></span>
+<svg width="38" height="24" viewBox="0 0 38 24" role="img" aria-label="에서"><path d="M2 12h33m-10-9 10 9-10 9" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
+<strong>1.91<small>초</small></strong></div>
+<div class="goal">
+<p><b>2초 이내 응답</b><span>채운 칸 1개 = 2초 이내 1회</span></p>
+<div class="plotline">변경 전<div class="dots" aria-hidden="true"><i></i><i class="over"></i><i class="over"></i><i class="over"></i><i class="over"></i><i class="over"></i><i class="over"></i><i class="over"></i><i class="over"></i><i class="over"></i><i class="over"></i><i class="over"></i></div><strong>1 / 12</strong></div>
+<div class="plotline">변경 후<div class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="over"></i><i class="over"></i></div><strong>10 / 12</strong></div>
+</div>
+</figure>
+</section>
+<section class="strip" aria-label="02 최적화 말차례 시험 결과">
+<article><div class="key"><svg width="24" height="24" aria-hidden="true"><use href="#wait"/></svg>이어 말하기 대기<b>8<span class="den"> / 8</span></b></div><p>1.02~2.30초 쉬어도 뒷말까지 듣고 한 번만 답했습니다.</p></article>
+<article><div class="key"><svg width="24" height="24" aria-hidden="true"><use href="#listen"/></svg>맞장구 무시<b>6<span class="den"> / 6</span></b></div><p>“예”, “그렇지”, “그래요”에 말을 멈추거나 새로 답하지 않았습니다.</p></article>
+<article><div class="key"><svg width="24" height="24" aria-hidden="true"><use href="#stop"/></svg>끼어들기 수용<b>8<span class="den"> / 8</span></b></div><p>어르신이 끼어든 뒤 AI 음성이 멈추기까지 중앙값 0.565초가 걸렸습니다.</p></article>
+</section>
+<section id="models" class="block">
+ <div class="sectionhead"><div><div class="kicker">브라우저 비교</div><h2>어떤 설정이 대화 흐름을 잘 지켰을까?</h2></div>
+ <p>시간은 중앙값입니다. 분수는 통과 횟수 / 시험 횟수입니다.</p></div>
+ <div class="panel">
+ <table class="matrix" aria-label="브라우저 4개 모드의 첫 시험과 02 후속 시험">
+ <thead><tr><th>모델과 설정</th><th>일반 응답</th><th>이어 말하기</th><th>맞장구 무시</th><th>끼어들기</th><th>중단 시간</th></tr></thead>
+ <tbody><tr class="feature">
+      <th scope="row"><b>02  OpenAI 최적화</b><small>후속 시험 · 34회</small></th>
+      <td data-label="일반 응답"><div class="speed"><span class="track"><i style="width:47.81%"></i></span>
+      <b>1.91초</b></div></td><td data-label="이어 말하기"><span class="ratio all">8<span class="den"> / 8</span></span></td><td data-label="맞장구 무시"><span class="ratio all">6<span class="den"> / 6</span></span></td><td data-label="끼어들기"><span class="ratio all">8<span class="den"> / 8</span></span></td>
+      <td data-label="중단 시간">0.565초</td></tr><tr class="ordinary">
+      <th scope="row"><b>01 ElevenLabs</b><small>ElevenLabs 에이전트</small></th>
+      <td data-label="일반 응답"><div class="speed"><span class="track"><i style="width:78.34%"></i></span>
+      <b>3.13초</b></div></td><td data-label="이어 말하기"><span class="ratio all">4<span class="den"> / 4</span></span></td><td data-label="맞장구 무시"><span class="ratio zero">0<span class="den"> / 3</span></span></td><td data-label="끼어들기"><span class="ratio all">4<span class="den"> / 4</span></span></td>
+      <td data-label="중단 시간">0.720초</td></tr><tr class="ordinary">
+      <th scope="row"><b>02 OpenAI</b><small>최초 자동 설정</small></th>
+      <td data-label="일반 응답"><div class="speed"><span class="track"><i style="width:49.84%"></i></span>
+      <b>1.99초</b></div></td><td data-label="이어 말하기"><span class="ratio some">3<span class="den"> / 4</span></span></td><td data-label="맞장구 무시"><span class="ratio zero">0<span class="den"> / 3</span></span></td><td data-label="끼어들기"><span class="ratio all">4<span class="den"> / 4</span></span></td>
+      <td data-label="중단 시간">0.367초</td></tr><tr class="ordinary">
+      <th scope="row"><b>03 혼합형</b><small>ElevenLabs + OpenAI</small></th>
+      <td data-label="일반 응답"><div class="speed"><span class="track"><i style="width:93.24%"></i></span>
+      <b>3.73초</b></div></td><td data-label="이어 말하기"><span class="ratio all">4<span class="den"> / 4</span></span></td><td data-label="맞장구 무시"><span class="ratio zero">0<span class="den"> / 3</span></span></td><td data-label="끼어들기"><span class="ratio all">4<span class="den"> / 4</span></span></td>
+      <td data-label="중단 시간">0.703초</td></tr><tr class="ordinary">
+      <th scope="row"><b>09 MAGO</b><small>Sohri Realtime</small></th>
+      <td data-label="일반 응답"><div class="speed"><span class="track"><i style="width:94.24%"></i></span>
+      <b>3.77초</b></div></td><td data-label="이어 말하기"><span class="ratio some">1<span class="den"> / 4</span></span></td><td data-label="맞장구 무시"><span class="ratio all">3<span class="den"> / 3</span></span></td><td data-label="끼어들기"><span class="ratio zero">0<span class="den"> / 4</span></span></td>
+      <td data-label="중단 시간">측정 불가</td></tr></tbody>
+ </table>
+ <div class="explain"><h3>말을 멈출 때와 계속할 때를 구분하는 게 중요합니다</h3>
+ <p>처음 시험한 01·02·03은 끼어들기를 모두 받아들였지만 맞장구에도 답변을 중단하거나 새로 답했습니다. 09 MAGO는 맞장구를 넘겼지만 새 요청에도 계속 말했습니다. 02 최적화는 두 상황을 모두 구분했습니다.</p>
+ </div>
+ <div class="foot">첫 시험은 모드별 15회로, 서버에서 받은 음성을 측정했습니다. 맨 위 02 최적화는 같은 사례를 반복한 후속 시험으로, 브라우저에서 재생된 음성을 측정했습니다. 시험 횟수와 측정 지점이 달라 속도 차이는 참고용입니다. 09는 1초 안에 중단한 사례가 없어 중단 중앙값을 구할 수 없습니다.</div>
+ </div>
+</section>
+
+<section id="optimize" class="block">
+ <div class="sectionhead"><div><div class="kicker">02 OpenAI · 같은 발화로 68회 재시험</div>
+ <h2>응답 중앙값이 0.97초 줄어든 이유</h2></div>
+ <p>변경 전에는 말의 의미로, 변경 후에는 120ms 무음으로 발화 경계를 감지했습니다.</p></div>
+ <p class="compare-note">첫 시험에서 02의 응답 중앙값은 1.99초였습니다. 이번 비교의 출발점은 <b>맞장구 구분과 빠른 중단을 켠 02</b>입니다. 이 상태에서 말끝 감지 방식을 바꿨더니 중앙값이 2,885ms에서 1,912.5ms로 줄었습니다.</p>
+ <div class="split">
+ <article class="panel pad">
+ <h3>일반 응답까지 걸린 평균 시간</h3>
+ <p class="caption">말이 끝난 순간부터 첫 답변이 들릴 때까지 세 구간으로 나눴습니다. 색상별 시간은 각 구간의 평균입니다.</p>
+ <figure aria-label="구간별 평균 응답 시간, 단위 초">
+ <div class="legend"><span><i class="p0"></i>말끝 감지</span><span><i class="p1"></i>응답 요청까지</span><span><i class="p2"></i>첫 음성 출력까지</span></div>
+ <div class="breakrow"><b>변경 전</b><div class="parts"><span class="part p0" style="width:50.3531%">1.52</span><span class="part p1" style="width:16.5767%">0.50</span><span class="part p2" style="width:33.0703%">1.00</span></div><strong>3.01초</strong></div><div class="breakrow"><b>변경 후</b><div class="parts"><span class="part p0" style="width:16.2056%">0.49</span><span class="part p1" style="width:22.4115%">0.67</span><span class="part p2" style="width:30.2346%">0.91</span></div><strong>2.07초</strong></div>
+ </figure>
+ <p class="caption after">말끝 감지 시간이 <b>평균 1.52초에서 0.49초</b>로 줄었습니다. 120ms는 무음을 판정하는 기준입니다. 서버가 신호를 처리하고 브라우저가 결과를 받을 때까지 시간이 더 걸립니다.</p>
+ <p class="caption">2.6초까지 뒷말을 기다리는 규칙은 유지했습니다. 이어 말하기 8건은 모두 전사가 두 부분으로 나뉘었고, 브라우저가 첫 답을 보류해 한 번만 답했습니다.</p>
+ </article>
+ <article class="panel pad">
+ <h3>12회 중 2회는 2초를 넘겼습니다</h3>
+ <div class="pairs">
+ <div class="pair"><span>응답 중앙값</span><span>2.89초</span><i>→</i><strong>1.91초</strong></div>
+ <div class="pair"><span>응답 평균</span><span>3.01초</span><i>→</i><strong>2.07초</strong></div>
+ <div class="pair"><span>응답 90백분위</span><span>3.83초</span><i>→</i><strong>3.61초</strong></div>
+ <div class="pair"><span>뒷말 후 응답 중앙값</span><span>2.31초</span><i>→</i><strong>1.44초</strong></div>
+ </div>
+ <p class="caption">일반 응답 12회를 빠른 순으로 놓으면 90백분위는 11번째 값입니다. 뒷말 후 응답은 별도 8회에서 측정했습니다.</p>
+ <aside class="notice"><strong>작은 목소리 한 사례에서 지연이 반복됐습니다.</strong>같은 발화의 결과는 1.99초 · 3.84초 · 3.61초였습니다. 뒤의 두 번은 말이 덜 끝난 것으로 판단해 기다렸습니다. 다른 세 발화는 총 9회 모두 2초 이내였습니다.</aside>
+ </article>
+ </div>
+ <figure class="panel pad inset caseMean">
+  <div class="grouphead">
+   <h3>어떤 말에 더 빨리 답했을까?</h3>
+   <div class="legend"><span><i class="p2"></i>변경 전</span><span><i class="p0"></i>변경 후</span><span>각 3회 평균</span></div>
+  </div>
+  <div class="barcase axis" aria-hidden="true"><div></div><div class="scale"><span>0초</span><b>2초 목표</b><span>4초</span></div><div></div></div>
+  <div class="barcase">
+          <div>짧은 전화 인사</div>
+          <div class="race" aria-hidden="true">
+            <i style="width:87.025%"></i><i style="width:34.508%"></i>
+          </div>
+          <div class="means"><span>3.48초</span> → <b>1.38초</b></div>
+        </div><div class="barcase">
+          <div>저녁을 미리 먹은 이유</div>
+          <div class="race" aria-hidden="true">
+            <i style="width:71.250%"></i><i style="width:46.983%"></i>
+          </div>
+          <div class="means"><span>2.85초</span> → <b>1.88초</b></div>
+        </div><div class="barcase slow">
+          <div>작은 소리로 말하기</div>
+          <div class="race" aria-hidden="true">
+            <i style="width:79.950%"></i><i style="width:78.658%"></i>
+          </div>
+          <div class="means"><span>3.20초</span> → <b>3.15초</b></div>
+        </div><div class="barcase">
+          <div>말씀하세요</div>
+          <div class="race" aria-hidden="true">
+            <i style="width:62.700%"></i><i style="width:47.042%"></i>
+          </div>
+          <div class="means"><span>2.51초</span> → <b>1.88초</b></div>
+        </div>
+  <figcaption>짧은 전화 인사는 평균 <b>2.10초</b> 빨라졌지만, 작은 목소리는 <b>0.05초</b>만 줄었습니다. 다음 시험에서는 조용히 말하는 여러 화자의 음성으로 말끝을 정확히 잡는지 확인하는 것이 우선입니다.</figcaption>
+ </figure>
+ <div class="panel pad inset" id="examples">
+ <div class="grouphead"><h3>15개 사례별 측정값</h3>
+ <div class="switch" role="group" aria-label="시험 유형 선택">
+ <button aria-pressed="true" aria-controls="group-0">일반 응답 4</button>
+ <button aria-pressed="false" aria-controls="group-1">이어 말하기 4</button>
+ <button aria-pressed="false" aria-controls="group-2">맞장구 3</button>
+ <button aria-pressed="false" aria-controls="group-3">끼어들기 4</button>
+ </div></div>
+ <p class="caption">반복 시험 결과를 왼쪽부터 회차순으로 정리했습니다. 변경 전후 각각 일반 발화는 3회, 나머지는 2회씩 반복했습니다.</p>
+ <div aria-live="polite"><section class="samples" id="group-0" aria-labelledby="case-0">
+          <h4 id="case-0">응답까지 걸린 시간</h4><p>어르신의 말이 끝난 뒤 AI가 처음 들릴 때까지 쟀습니다. 2초를 넘긴 값에는 별표를 붙였습니다.</p>
+          <table class="compact"><thead><tr><th>사례</th><th>변경 전</th><th>변경 후</th></tr></thead>
+          <tbody><tr><th scope="row">짧은 전화 인사</th><td data-label="변경 전"><em>3.544초*</em><i> · </i><em>2.099초*</em><i> · </i><em>4.800초*</em></td><td data-label="변경 후">1.240초<i> · </i>1.792초<i> · </i>1.109초</td></tr><tr><th scope="row">저녁을 미리 먹은 이유</th><td data-label="변경 전"><em>2.889초*</em><i> · </i><em>2.881초*</em><i> · </i><em>2.780초*</em></td><td data-label="변경 후">1.756초<i> · </i>1.945초<i> · </i>1.937초</td></tr><tr><th scope="row">작은 소리로 말하기</th><td data-label="변경 전"><em>3.054초*</em><i> · </i><em>3.830초*</em><i> · </i><em>2.710초*</em></td><td data-label="변경 후">1.987초<i> · </i><em>3.841초*</em><i> · </i><em>3.611초*</em></td></tr><tr><th scope="row">말씀하세요</th><td data-label="변경 전">1.998초<i> · </i><em>2.488초*</em><i> · </i><em>3.038초*</em></td><td data-label="변경 후">1.989초<i> · </i>1.768초<i> · </i>1.888초</td></tr></tbody></table></section><section class="samples" id="group-1" aria-labelledby="case-1">
+          <h4 id="case-1">뒷말 종료 후 응답 시간</h4><p>두 부분을 다 듣고 한 번만 답했는지 봤습니다. 1.65초와 2.30초 사례는 같은 주차 이야기의 쉼만 늘렸습니다.</p>
+          <table class="compact"><thead><tr><th>사례</th><th>변경 전</th><th>변경 후</th></tr></thead>
+          <tbody><tr><th scope="row">주차 이야기 · 1.02초 쉼</th><td data-label="변경 전">5.103초<i> · </i>2.381초</td><td data-label="변경 후">1.314초<i> · </i>1.964초</td></tr><tr><th scope="row">주차 이야기 · 1.65초 쉼</th><td data-label="변경 전">2.156초<i> · </i>2.023초</td><td data-label="변경 후">1.548초<i> · </i>1.721초</td></tr><tr><th scope="row">주차 이야기 · 2.30초 쉼</th><td data-label="변경 전">6.122초<i> · </i>2.436초</td><td data-label="변경 후">1.335초<i> · </i>1.298초</td></tr><tr><th scope="row">식사 이야기 · 2.29초 쉼</th><td data-label="변경 전">2.242초<i> · </i>2.029초</td><td data-label="변경 후">1.235초<i> · </i>1.571초</td></tr></tbody></table></section><section class="samples" id="group-2" aria-labelledby="case-2">
+          <h4 id="case-2">맞장구 뒤 반응</h4><p>추임새 뒤에도 기존 답변이 0.6초 이상 이어지고 추가 답변을 만들지 않아야 통과합니다.</p>
+          <table class="compact"><thead><tr><th>사례</th><th>변경 전</th><th>변경 후</th></tr></thead>
+          <tbody><tr><th scope="row">짧은 “예”</th><td data-label="변경 전">계속 말함<i> · </i>계속 말함</td><td data-label="변경 후">계속 말함<i> · </i>계속 말함</td></tr><tr><th scope="row">“그렇지”</th><td data-label="변경 전">계속 말함<i> · </i>계속 말함</td><td data-label="변경 후">계속 말함<i> · </i>계속 말함</td></tr><tr><th scope="row">“그래요”</th><td data-label="변경 전">계속 말함<i> · </i>계속 말함</td><td data-label="변경 후">계속 말함<i> · </i>계속 말함</td></tr></tbody></table></section><section class="samples" id="group-3" aria-labelledby="case-3">
+          <h4 id="case-3">기존 답변이 멈출 때까지</h4><p>어르신이 말을 시작한 뒤 1초 안에 기존 음성이 멈추고, 새 발화를 인식해 다시 답해야 통과합니다.</p>
+          <table class="compact"><thead><tr><th>사례</th><th>변경 전</th><th>변경 후</th></tr></thead>
+          <tbody><tr><th scope="row">다시 한 번만요</th><td data-label="변경 전">0.538초<i> · </i>0.543초</td><td data-label="변경 후">0.532초<i> · </i>0.533초</td></tr><tr><th scope="row">통화가 왜 끊기죠?</th><td data-label="변경 전">0.608초<i> · </i>0.616초</td><td data-label="변경 후">0.613초<i> · </i>0.535초</td></tr><tr><th scope="row">그것도 문제지</th><td data-label="변경 전">0.642초<i> · </i>0.634초</td><td data-label="변경 후">0.637초<i> · </i>0.637초</td></tr><tr><th scope="row">이제 끊어…</th><td data-label="변경 전">0.554초<i> · </i>0.562초</td><td data-label="변경 후">0.568초<i> · </i>0.562초</td></tr></tbody></table></section></div>
+ </div>
+</section>
+
+<section id="phone" class="block">
+<div class="sectionhead"><div><div class="kicker">04 ClawOps Phone · 전화 서버</div>
+ <h2>실제 수신 통화와 서버 측정값</h2></div>
+ <p>02의 짧은 무음 감지와 맞장구 구분, 빠른 중단을 04의 수신·발신 기본값으로 적용했습니다.</p></div>
+<div class="panel pad">
+ <div class="phonegrid">
+ <div>
+ <div class="callout"><svg aria-hidden="true"><use href="#tel"/></svg><div><small>12월 16일 · ClawOps 기록</small><b>수신 통화 49초 완료</b></div></div>
+ <p>통화 후 확인한 04 서버는 최적화 설정으로 수신 대기 중이었습니다. 최근 통화의 마지막 시간값 두 개와 누적 판단 횟수 두 개가 남아 있었습니다.</p>
+ <p class="caption">대기 상태에서는 통화 ID가 남지 않아 이 값들이 위 수신 통화에 속하는지 확인할 수 없습니다.</p>
+ </div>
+ <div>
+ <dl class="readings">
+ <div><dt>마지막 응답 시간</dt><dd>1.394초</dd></div>
+ <div><dt>마지막 중단 요청까지</dt><dd>0.602초</dd></div>
+ <div><dt>맞장구로 판단해 계속 말함</dt><dd>6회</dd></div>
+ <div><dt>끼어들기로 판단해 중단 요청</dt><dd>4회</dd></div>
+ </dl>
+ <p class="caption">서버에서 마지막 말소리부터 첫 음성 데이터 수신까지, 끼어들기부터 재생 중단 요청까지 잰 추정값입니다. 횟수는 서버 판단 기록이며 실제 의도에 맞았는지는 확인하지 못했습니다.</p>
+ </div>
+ </div>
+ <div class="notice"><strong>휴대폰에서 2초 안에 답을 들을 수 있는지는 추가 확인이 필요합니다.</strong>마지막 응답 한 번으로 통화 전체의 평균이나 2초 이내 비율을 계산할 수 없습니다. 전화망 전송과 단말 재생 시간도 빠져 있습니다.</div>
+ <details><summary>전화망 연결 전 모의 시험과 실통화 점검 방법</summary>
+ <p>발신용 안내문과 실제 OpenAI 연결에 8kHz 전화 음성을 넣고 출력은 모의 통화로 받았습니다. 일반 응답은 1.759초 · 2.039초, 끼어들기 중단 요청은 0.600초였습니다. 맞장구 2건은 넘겼고, 2.29초 쉰 사례는 뒷말이 끝난 뒤 1.885초에 한 번만 답했습니다.</p>
+ <ul><li>화면에서 04를 선택해 ‘02 최적화’와 ‘04 기존’을 같은 휴대폰, 같은 문장으로 비교합니다.</li>
+ <li>AI가 말할 때 “예”로 가볍게 맞장구를 친 뒤 “다시 한 번만요”라고 요청합니다. 첫 번째에는 계속 말하고 두 번째에는 멈추는지 봅니다.</li>
+ <li>“제가 오늘은…” 뒤에 2초 쉬고 말을 잇습니다. 작은 목소리로도 같은 시험을 반복합니다.</li>
+ <li>동의받은 시험 통화에서 상대 음성과 단말 출력을 같은 시간 축에 기록하면 실제 중단 지연과 2초 이내 응답 비율을 확인할 수 있습니다.</li></ul>
+ </details>
+</div>
+</section>
+
+<section id="aa" class="block">
+<div class="sectionhead"><div><div class="kicker">AA 실서버 · 기존 통화 녹음 관찰</div>
+<h2>기존 통화에서는 2초쯤 쉬면 말이 겹치기도 했습니다</h2></div>
+<p>실제 통화 3건 · 총 38분 35초<br>Adaptive와 Turn Detector를 적용한 서비스</p></div>
+<div class="panel">
+<div class="aa pad">
+ <div><h3>응답 중앙값 3.37초</h3>
+ <p>사람과 AI의 음성이 겹치지 않은 일반 응답 39건에서 쟀습니다. 브라우저 시험과 같은 일반 발화 4건만 보면 중앙값은 3.50초였습니다.</p>
+ <p>이어 말하기 후보 104건 중 95건과 긴 겹침 6건 전부가 한 통화에 집중됐습니다. 녹음만으로 중단 이유나 화자의 의도를 알 수 없어 브라우저 순위에서 제외했습니다.</p></div>
+ <dl>
+ <div><dt>뒷말이 끝나기 전 AI가 말을 시작하지 않음</dt><dd>98<span class="den"> / 104</span></dd></div>
+ <div><dt>그중 2초 미만 쉰 경우</dt><dd>82<span class="den"> / 83</span></dd></div>
+ <div><dt>그중 2~2.5초 쉰 경우</dt><dd>16<span class="den"> / 21</span></dd></div>
+ <div><dt>짧게 겹친 뒤 AI가 0.6초 이상 계속 말함</dt><dd>7<span class="den"> / 16</span></dd></div>
+ <div><dt>길게 겹친 뒤 1초 안에 AI 음성이 끝남</dt><dd>6<span class="den"> / 6</span></dd></div>
+ </dl>
+</div>
+<p class="foot">AI가 뒷말이 끝나기 전에 말을 시작한 6건은 모두 1.98~2.32초 쉰 사례였습니다. 긴 겹침에서 AI 음성이 끝나기까지 중앙값은 0.60초였습니다. 짧게 겹친 소리가 맞장구였는지, 길게 겹친 소리에 AI가 의도적으로 멈췄는지는 확인할 수 없습니다.</p>
+</div>
+</section>
+
+<section class="bottom" id="evidence">
+<div class="sectionhead"><div><div class="kicker">판정 근거</div><h2>측정 기준과 해석 범위</h2></div>
+ <a class="link" href="data:text/csv;charset=utf-8;base64,77u/7ISk7KCVLO2ajOywqCzsgqzroYAgSUQs7Jyg7ZiVLO2MkOyglSzsnZHri7UobXMpLOuwnO2ZlCDrgZ3ihpLstZzsooUg7KKF66OMIOqwkOyngChtcyks7LWc7KKFIOyiheujjCDqsJDsp4DihpLsnZHri7Ug7JqU7LKtKG1zKSzsnZHri7Ug7JqU7LKt4oaS7LKrIOy2nOugpShtcyks7IKs7Jqp7J6QIOyghOyCrCDsiJgs7J207Ja0IOunkO2VmOq4sCDqsJDsp4Ag7IiYLO2VqeyzkOynhCDstpTqsIAg7KCE7IKsIOyImCzsnZHri7Ug7JqU7LKtIOyImCzsg53shLEg7IiYLOyerOyDnSDspJHri6gobXMpLOyImOyLoCDspJHri6gobXMpLOykkeuLqCDqsrDsoJUobXMpLO2bhOyGjSDsnZHri7UobXMpCuq4sOyhtCDCtyDsnZjrr7gg6rCQ7KeALDEsTjEs7J2867CYIOydkeuLtSzthrXqs7wsMzU0NCwyNjYxLDAsODgzLDEsMCwwLDEsMSwsLCwK67OA6rK9IMK3IOynp+ydgCDrrLTsnYwg6rCQ7KeALDEsTjEs7J2867CYIOydkeuLtSzthrXqs7wsMTI0MCw0NzIsNSw3NjMsMSwwLDAsMSwxLCwsLArquLDsobQgwrcg7J2Y66+4IOqwkOyngCwxLE4yLOydvOuwmCDsnZHri7Us7Ya16rO8LDI4ODksMTMyNyw2MjEsOTQxLDEsMCwwLDEsMSwsLCwK67OA6rK9IMK3IOynp+ydgCDrrLTsnYwg6rCQ7KeALDEsTjIs7J2867CYIOydkeuLtSzthrXqs7wsMTc1Niw1NDUsNDk0LDcxNywxLDAsMCwxLDEsLCwsCuq4sOyhtCDCtyDsnZjrr7gg6rCQ7KeALDEsTjMs7J2867CYIOydkeuLtSzthrXqs7wsMzA1NCwxMzIxLDYxMSwxMTIyLDEsMCwwLDEsMSwsLCwK67OA6rK9IMK3IOynp+ydgCDrrLTsnYwg6rCQ7KeALDEsTjMs7J2867CYIOydkeuLtSzthrXqs7wsMTk4Nyw0NDMsNjQ2LDg5OCwxLDAsMCwxLDEsLCwsCuq4sOyhtCDCtyDsnZjrr7gg6rCQ7KeALDEsTjQs7J2867CYIOydkeuLtSzthrXqs7wsMTk5OCw3MjAsNDE5LDg1OSwxLDAsMCwxLDEsLCwsCuuzgOqyvSDCtyDsp6fsnYAg66y07J2MIOqwkOyngCwxLE40LOydvOuwmCDsnZHri7Us7Ya16rO8LDE5ODksNDUzLDQ1NCwxMDgyLDEsMCwwLDEsMSwsLCwK6riw7KG0IMK3IOydmOuvuCDqsJDsp4AsMSxQMSzsnbTslrQg66eQ7ZWY6riwLO2GteqzvCw1MTAzLDM2NTgsMCwxNDQ1LDIsMSwxLDEsMSwsLCwK67OA6rK9IMK3IOynp+ydgCDrrLTsnYwg6rCQ7KeALDEsUDEs7J207Ja0IOunkO2VmOq4sCzthrXqs7wsMTMxNCw0MDgsNSw5MDEsMiwxLDEsMSwxLCwsLArquLDsobQgwrcg7J2Y66+4IOqwkOyngCwxLFAzLOydtOyWtCDrp5DtlZjquLAs7Ya16rO8LDIxNTYsOTY5LDAsMTE4NywyLDEsMSwxLDEsLCwsCuuzgOqyvSDCtyDsp6fsnYAg66y07J2MIOqwkOyngCwxLFAzLOydtOyWtCDrp5DtlZjquLAs7Ya16rO8LDE1NDgsNDE3LDAsMTEzMSwyLDEsMSwxLDEsLCwsCuq4sOyhtCDCtyDsnZjrr7gg6rCQ7KeALDEsUDQs7J207Ja0IOunkO2VmOq4sCzthrXqs7wsNjEyMiw0NDEwLDUwNywxMjA1LDEsMCwwLDEsMSwsLCwK67OA6rK9IMK3IOynp+ydgCDrrLTsnYwg6rCQ7KeALDEsUDQs7J207Ja0IOunkO2VmOq4sCzthrXqs7wsMTMzNSw0MTIsNiw5MTcsMiwxLDEsMSwxLCwsLArquLDsobQgwrcg7J2Y66+4IOqwkOyngCwxLFAyLOydtOyWtCDrp5DtlZjquLAs7Ya16rO8LDIyNDIsMTMxMiwwLDkzMCwyLDEsMSwxLDEsLCwsCuuzgOqyvSDCtyDsp6fsnYAg66y07J2MIOqwkOyngCwxLFAyLOydtOyWtCDrp5DtlZjquLAs7Ya16rO8LDEyMzUsNDE5LDAsODE2LDIsMSwxLDEsMSwsLCwK6riw7KG0IMK3IOydmOuvuCDqsJDsp4AsMSxGMizrp57snqXqtaws7Ya16rO8LCwsLCwxLCwsLCwsLCwK67OA6rK9IMK3IOynp+ydgCDrrLTsnYwg6rCQ7KeALDEsRjIs66ee7J6l6rWsLO2GteqzvCwsLCwsMSwsLCwsLCwsCuq4sOyhtCDCtyDsnZjrr7gg6rCQ7KeALDEsRjMs66ee7J6l6rWsLO2GteqzvCwsLCwsMSwsLCwsLCwsCuuzgOqyvSDCtyDsp6fsnYAg66y07J2MIOqwkOyngCwxLEYzLOunnuyepeq1rCzthrXqs7wsLCwsLDEsLCwsLCwsLArquLDsobQgwrcg7J2Y66+4IOqwkOyngCwxLEYxLOunnuyepeq1rCzthrXqs7wsLCwsLDEsLCwsLCwsLArrs4Dqsr0gwrcg7Ken7J2AIOustOydjCDqsJDsp4AsMSxGMSzrp57snqXqtaws7Ya16rO8LCwsLCwxLCwsLCwsLCwK6riw7KG0IMK3IOydmOuvuCDqsJDsp4AsMSxJMSzrgbzslrTrk6TquLAs7Ya16rO8LCwsLCwxLCwsLCw1MzgsNjk4LDUzNSwxMjg1CuuzgOqyvSDCtyDsp6fsnYAg66y07J2MIOqwkOyngCwxLEkxLOuBvOyWtOuTpOq4sCzthrXqs7wsLCwsLDEsLCwsLDUzMiw3OTEsNTMwLDE1NDEK6riw7KG0IMK3IOydmOuvuCDqsJDsp4AsMSxJMizrgbzslrTrk6TquLAs7Ya16rO8LCwsLCwxLCwsLCw2MDgsODEwLDYwOCwxNjUyCuuzgOqyvSDCtyDsp6fsnYAg66y07J2MIOqwkOyngCwxLEkyLOuBvOyWtOuTpOq4sCzthrXqs7wsLCwsLDEsLCwsLDYxMyw2MTMsNjIzLDIyMjcK6riw7KG0IMK3IOydmOuvuCDqsJDsp4AsMSxJMyzrgbzslrTrk6TquLAs7Ya16rO8LCwsLCwxLCwsLCw2NDIsNzU5LDYzOSwxODczCuuzgOqyvSDCtyDsp6fsnYAg66y07J2MIOqwkOyngCwxLEkzLOuBvOyWtOuTpOq4sCzthrXqs7wsLCwsLDEsLCwsLDYzNyw4NTMsNjM0LDIyODkK6riw7KG0IMK3IOydmOuvuCDqsJDsp4AsMSxJNCzrgbzslrTrk6TquLAs7Ya16rO8LCwsLCwxLCwsLCw1NTQsNTU0LDU2NSwxMzMxCuuzgOqyvSDCtyDsp6fsnYAg66y07J2MIOqwkOyngCwxLEk0LOuBvOyWtOuTpOq4sCzthrXqs7wsLCwsLDEsLCwsLDU2OCw3ODEsNTY1LDE2MDYK6riw7KG0IMK3IOydmOuvuCDqsJDsp4AsMixOMSzsnbzrsJgg7J2R64u1LO2GteqzvCwyMDk5LDEyOTEsMCw4MDgsMSwwLDAsMSwxLCwsLArrs4Dqsr0gwrcg7Ken7J2AIOustOydjCDqsJDsp4AsMixOMSzsnbzrsJgg7J2R64u1LO2GteqzvCwxNzkyLDY5MSwwLDExMDEsMSwwLDAsMSwxLCwsLArquLDsobQgwrcg7J2Y66+4IOqwkOyngCwyLE4yLOydvOuwmCDsnZHri7Us7Ya16rO8LDI4ODEsMTM1Myw1MTIsMTAxNiwxLDAsMCwxLDEsLCwsCuuzgOqyvSDCtyDsp6fsnYAg66y07J2MIOqwkOyngCwyLE4yLOydvOuwmCDsnZHri7Us7Ya16rO8LDE5NDUsNTAwLDY4MCw3NjUsMSwwLDAsMSwxLCwsLArquLDsobQgwrcg7J2Y66+4IOqwkOyngCwyLE4zLOydvOuwmCDsnZHri7Us7Ya16rO8LDM4MzAsOTI2LDE2OTAsMTIxNCwxLDAsMCwxLDEsLCwsCuuzgOqyvSDCtyDsp6fsnYAg66y07J2MIOqwkOyngCwyLE4zLOydvOuwmCDsnZHri7Us7Ya16rO8LDM4NDEsNDY4LDIxNTQsMTIxOSwxLDAsMCwxLDEsLCwsCuq4sOyhtCDCtyDsnZjrr7gg6rCQ7KeALDIsTjQs7J2867CYIOydkeuLtSzthrXqs7wsMjQ4OCw3NTgsNTkyLDExMzgsMSwwLDAsMSwxLCwsLArrs4Dqsr0gwrcg7Ken7J2AIOustOydjCDqsJDsp4AsMixONCzsnbzrsJgg7J2R64u1LO2GteqzvCwxNzY4LDUwNiw0NzgsNzg0LDEsMCwwLDEsMSwsLCwK6riw7KG0IMK3IOydmOuvuCDqsJDsp4AsMixQMSzsnbTslrQg66eQ7ZWY6riwLO2GteqzvCwyMzgxLDEyNzksMCwxMTAyLDIsMSwxLDEsMSwsLCwK67OA6rK9IMK3IOynp+ydgCDrrLTsnYwg6rCQ7KeALDIsUDEs7J207Ja0IOunkO2VmOq4sCzthrXqs7wsMTk2NCwzOTEsNSwxNTY4LDIsMSwxLDEsMSwsLCwK6riw7KG0IMK3IOydmOuvuCDqsJDsp4AsMixQMyzsnbTslrQg66eQ7ZWY6riwLO2GteqzvCwyMDIzLDk0Niw1LDEwNzIsMiwxLDEsMSwxLCwsLArrs4Dqsr0gwrcg7Ken7J2AIOustOydjCDqsJDsp4AsMixQMyzsnbTslrQg66eQ7ZWY6riwLO2GteqzvCwxNzIxLDQwNiwwLDEzMTUsMiwxLDEsMSwxLCwsLArquLDsobQgwrcg7J2Y66+4IOqwkOyngCwyLFA0LOydtOyWtCDrp5DtlZjquLAs7Ya16rO8LDI0MzYsMTMzMCw1LDExMDEsMiwxLDEsMSwxLCwsLArrs4Dqsr0gwrcg7Ken7J2AIOustOydjCDqsJDsp4AsMixQNCzsnbTslrQg66eQ7ZWY6riwLO2GteqzvCwxMjk4LDQwOCw1LDg4NSwyLDEsMSwxLDEsLCwsCuq4sOyhtCDCtyDsnZjrr7gg6rCQ7KeALDIsUDIs7J207Ja0IOunkO2VmOq4sCzthrXqs7wsMjAyOSwxMDI3LDgsOTk0LDIsMSwxLDEsMSwsLCwK67OA6rK9IMK3IOynp+ydgCDrrLTsnYwg6rCQ7KeALDIsUDIs7J207Ja0IOunkO2VmOq4sCzthrXqs7wsMTU3MSw0MTksNSwxMTQ3LDIsMSwxLDEsMSwsLCwK6riw7KG0IMK3IOydmOuvuCDqsJDsp4AsMixGMizrp57snqXqtaws7Ya16rO8LCwsLCwxLCwsLCwsLCwK67OA6rK9IMK3IOynp+ydgCDrrLTsnYwg6rCQ7KeALDIsRjIs66ee7J6l6rWsLO2GteqzvCwsLCwsMSwsLCwsLCwsCuq4sOyhtCDCtyDsnZjrr7gg6rCQ7KeALDIsRjMs66ee7J6l6rWsLO2GteqzvCwsLCwsMSwsLCwsLCwsCuuzgOqyvSDCtyDsp6fsnYAg66y07J2MIOqwkOyngCwyLEYzLOunnuyepeq1rCzthrXqs7wsLCwsLDEsLCwsLCwsLArquLDsobQgwrcg7J2Y66+4IOqwkOyngCwyLEYxLOunnuyepeq1rCzthrXqs7wsLCwsLDEsLCwsLCwsLArrs4Dqsr0gwrcg7Ken7J2AIOustOydjCDqsJDsp4AsMixGMSzrp57snqXqtaws7Ya16rO8LCwsLCwxLCwsLCwsLCwK6riw7KG0IMK3IOydmOuvuCDqsJDsp4AsMixJMSzrgbzslrTrk6TquLAs7Ya16rO8LCwsLCwxLCwsLCw1NDMsNzg2LDU0MSwxNjAzCuuzgOqyvSDCtyDsp6fsnYAg66y07J2MIOqwkOyngCwyLEkxLOuBvOyWtOuTpOq4sCzthrXqs7wsLCwsLDEsLCwsLDUzMyw3MDksNTMwLDE0MzUK6riw7KG0IMK3IOydmOuvuCDqsJDsp4AsMixJMizrgbzslrTrk6TquLAs7Ya16rO8LCwsLCwxLCwsLCw2MTYsODM0LDYxMywxNzA4CuuzgOqyvSDCtyDsp6fsnYAg66y07J2MIOqwkOyngCwyLEkyLOuBvOyWtOuTpOq4sCzthrXqs7wsLCwsLDEsLCwsLDUzNSw4MTgsNjEzLDE5MjkK6riw7KG0IMK3IOydmOuvuCDqsJDsp4AsMixJMyzrgbzslrTrk6TquLAs7Ya16rO8LCwsLCwxLCwsLCw2MzQsODIxLDYzNCwxNjEyCuuzgOqyvSDCtyDsp6fsnYAg66y07J2MIOqwkOyngCwyLEkzLOuBvOyWtOuTpOq4sCzthrXqs7wsLCwsLDEsLCwsLDYzNyw4NTYsNjM0LDE0MjAK6riw7KG0IMK3IOydmOuvuCDqsJDsp4AsMixJNCzrgbzslrTrk6TquLAs7Ya16rO8LCwsLCwxLCwsLCw1NjIsNzQ5LDU2MCwxNDAwCuuzgOqyvSDCtyDsp6fsnYAg66y07J2MIOqwkOyngCwyLEk0LOuBvOyWtOuTpOq4sCzthrXqs7wsLCwsLDEsLCwsLDU2Miw3NDgsNTU5LDE2NTYK6riw7KG0IMK3IOydmOuvuCDqsJDsp4AsMyxOMSzsnbzrsJgg7J2R64u1LO2GteqzvCw0ODAwLDM3OTAsMCwxMDEwLDEsMCwwLDEsMSwsLCwK67OA6rK9IMK3IOynp+ydgCDrrLTsnYwg6rCQ7KeALDMsTjEs7J2867CYIOydkeuLtSzthrXqs7wsMTEwOSw0MTMsMCw2OTYsMSwwLDAsMSwxLCwsLArquLDsobQgwrcg7J2Y66+4IOqwkOyngCwzLE4yLOydvOuwmCDsnZHri7Us7Ya16rO8LDI3ODAsMTMxMyw1MjUsOTQyLDEsMCwwLDEsMSwsLCwK67OA6rK9IMK3IOynp+ydgCDrrLTsnYwg6rCQ7KeALDMsTjIs7J2867CYIOydkeuLtSzthrXqs7wsMTkzNyw0NzYsNTAxLDk2MCwxLDAsMCwxLDEsLCwsCuq4sOyhtCDCtyDsnZjrr7gg6rCQ7KeALDMsTjMs7J2867CYIOydkeuLtSzthrXqs7wsMjcxMCwxMzM5LDQyNCw5NDcsMSwwLDAsMSwxLCwsLArrs4Dqsr0gwrcg7Ken7J2AIOustOydjCDqsJDsp4AsMyxOMyzsnbzrsJgg7J2R64u1LO2GteqzvCwzNjExLDQ0OCwyMTc0LDk4OSwxLDAsMCwxLDEsLCwsCuq4sOyhtCDCtyDsnZjrr7gg6rCQ7KeALDMsTjQs7J2867CYIOydkeuLtSzthrXqs7wsMzAzOCwxMzg0LDU5MiwxMDYyLDEsMCwwLDEsMSwsLCwK67OA6rK9IMK3IOynp+ydgCDrrLTsnYwg6rCQ7KeALDMsTjQs7J2867CYIOydkeuLtSzthrXqs7wsMTg4OCw0MzcsNTA3LDk0NCwxLDAsMCwxLDEsLCwsCg==" download="speed-retest.csv"><svg width="16" height="16" viewBox="0 0 20 20" stroke="currentColor" stroke-width="1.7" fill="none" aria-hidden="true"><path d="M10 2v11m-5-5 5 5 5-5M3 13v4h14v-4"/></svg>02 재시험 68회 CSV</a></div>
+<p>통화 3건에서 선별한 발화 13개에 쉼 길이를 바꾼 2개를 더했습니다. 같은 음성을 설정 조정과 검증에 함께 사용했습니다. 결과는 이 표본에서의 반응 속도와 말차례 처리에 한정됩니다. 대화 내용의 정확도, 안전성, 장기 통화 품질은 평가하지 않았습니다.</p>
+<details>
+<summary>응답 시간과 말차례는 어떻게 판정했나?</summary>
+<ul>
+<li>브라우저는 첫 인사가 끝난 뒤 발화를 재생했습니다. 응답 시간은 발화 종료부터 첫 AI 음성까지입니다. 48kHz 신호에서 70ms 이내에 −45dBFS를 넘는 128샘플 구간이 12개 모인 첫 지점을 사용했습니다.</li>
+<li>일반 발화는 10초 이내 응답을 기본 통과 조건으로 두고 2초 이내 비율을 별도로 계산했습니다. 중앙값은 정렬한 뒤 가운데 값으로, 짝수일 때는 가운데 두 값의 평균으로 계산했습니다. 표시 숫자는 반올림했습니다.</li>
+<li>이어 말하기는 두 구간을 모두 받은 뒤 한 번만 답할 때, 맞장구는 끝난 뒤 0.6초 이상 기존 답변이 유지되고 새 답변이 없을 때 통과입니다. 끼어들기는 1초 안에 중단하고 새 발화를 인식해야 합니다. 02 재시험에서는 취소와 후속 답변 음성까지 확인했습니다.</li>
+<li>02 재시험은 음성 겹침을 확인하지 못한 2회와 취소 오류가 난 1회를 다시 측정했습니다. AA는 녹음에서 두 화자의 음성 구간을 분리해 일반 응답 간격 0.25~8초, AI 발화 1초 이상인 구간 등을 선별했습니다.</li>
+<li>비교 대상은 음성 모델, 안내문, 턴 설정을 합친 실행 구성입니다. 05·06은 같은 전화망 시험 자료가 없고, 07·08은 필요한 설정이 갖춰지지 않아 표에 넣지 않았습니다.</li>
+</ul>
+</details>
+<details>
+<summary>02의 이전 설정 5개와 빠른 중단 시험</summary>
+<p>초기 90회 시험에서 짧은 응답 시간만 보면 ‘기본 · 길게’도 빨랐습니다. 하지만 뒷말을 기다린 건 4회 중 2회였고 맞장구 3회 모두에 반응했습니다. 이 시험은 이후의 68회 재시험과 별개입니다.</p>
+<table class="compact"><thead><tr><th>이전 설정</th><th>응답 중앙값</th><th>이어 말하기</th><th>맞장구</th><th>끼어들기</th></tr></thead><tbody><tr><th scope="row">기본 · 자동</th><td data-label="일반 응답">2.14초</td><td data-label="이어 말하기">2<span class="den"> / 4</span></td><td data-label="맞장구">0<span class="den"> / 3</span></td><td data-label="끼어들기">4<span class="den"> / 4</span></td></tr><tr><th scope="row">기본 · 길게</th><td data-label="일반 응답">1.72초</td><td data-label="이어 말하기">2<span class="den"> / 4</span></td><td data-label="맞장구">0<span class="den"> / 3</span></td><td data-label="끼어들기">4<span class="den"> / 4</span></td></tr><tr><th scope="row">맞장구 구분 · 자동</th><td data-label="일반 응답">2.66초</td><td data-label="이어 말하기">8<span class="den"> / 8</span></td><td data-label="맞장구">5<span class="den"> / 6</span></td><td data-label="끼어들기">8<span class="den"> / 8</span></td></tr><tr><th scope="row">맞장구 구분 · 길게</th><td data-label="일반 응답">2.71초</td><td data-label="이어 말하기">4<span class="den"> / 4</span></td><td data-label="맞장구">2<span class="den"> / 3</span></td><td data-label="끼어들기">4<span class="den"> / 4</span></td></tr><tr><th scope="row">맞장구 구분 · 빠르게</th><td data-label="일반 응답">2.66초</td><td data-label="이어 말하기">4<span class="den"> / 4</span></td><td data-label="맞장구">3<span class="den"> / 3</span></td><td data-label="끼어들기">3<span class="den"> / 4</span></td></tr></tbody></table>
+<p>이후 의미 감지 설정에서 빠른 중단을 켜고 끄며 42회 비교했습니다. 브라우저 중단 중앙값이 0.867초에서 0.567초로 줄었습니다. 켠 상태에서 맞장구 9회와 끼어들기 12회가 모두 통과했습니다. 최종 시험에서는 두 설정 모두 빠른 중단을 켰습니다.</p>
+</details>
+<details>
+<summary>최종 설정과 자료 출처</summary>
+<p>02와 04는 gpt-realtime-2.1, cedar 음색, 한국어 gpt-transcribe를 사용합니다. 무음 기준 120ms, 임계값 0.45, 앞쪽 여유 300ms로 발화를 나눕니다. 긴 발화는 전사를 보고 한국어 종결 표현이 없으면 기다립니다. 짧은 단답이나 이미 보류한 뒤 이어진 발화에는 먼저 답변을 요청할 수 있습니다.</p>
+<p>AI가 말하는 중에 강한 소리가 460ms 이상 이어지거나 더 약한 발화가 620ms 이어지면 중단할 수 있습니다. 02는 브라우저에서 음량을 줄이고 04는 전화 재생 대기열을 비웁니다. 잡음이나 짧은 명령, 전사 오류에 따라 오판할 수 있습니다.</p>
+<p>12월 15~16일 Voice Lab 브라우저 비교, 02 설정별·중단·응답 재시험 자료, AA 양쪽 채널 녹음 관찰표, 04 모의 전화 시험, ClawOps 통화 이력과 04 상태 조회를 사용했습니다. 이 보고서에는 녹음 파일, 이름, 전화번호, 실시간 연결 정보가 없습니다.</p>
+</details>
+<div class="eyeline"><span>VOICE LAB　/　시니어콜 음성 대화 평가</span><span>2026. 12. 16. 기준　·　한국 시간</span></div>
+</section>
+</main>
+<script>
+const tabs=Array.from(document.querySelectorAll('.switch button'));
+function selectTab(target){
+ for(const button of tabs){
+  const selected=button===target;
+  button.setAttribute('aria-pressed',String(selected));
+  document.getElementById(button.getAttribute('aria-controls')).hidden=!selected;
+ }
+}
+for(const b of tabs)b.addEventListener('click',()=>selectTab(b));
+selectTab(tabs[0]);
+document.body.classList.add('enhanced');
+document.getElementById('printButton').addEventListener('click',()=>window.print());
+let states=[];
+window.addEventListener('beforeprint',()=>{
+ states=Array.from(document.querySelectorAll('details')).map(el=>[el,el.open]);
+ for(const [el] of states)el.open=true;
+});
+window.addEventListener('afterprint',()=>{for(const [el,open] of states)el.open=open;states=[]});
+for(let i=0;i<15;i++){
+ const path=document.createElementNS('http://www.w3.org/2000/svg','path');
+ path.setAttribute('d','M0 92 Q110 '+(28+6*i)+' 210 81 T390 '+(92-i*3)+' T570 102 T720 95');
+ document.getElementById('trace').appendChild(path);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,28 @@
+{
+  "date": "2026-12-16",
+  "timezone": "Asia/Seoul",
+  "provider": {
+    "source": "ClawOps calls.list",
+    "direction": "inbound",
+    "durationSec": 49,
+    "status": "completed"
+  },
+  "snapshot": {
+    "source": "GET /api/clawops/status",
+    "mode": "inbound",
+    "profile": "adaptive_server",
+    "status": "listening",
+    "lastResponseMs": 1394,
+    "lastStopMs": 602,
+    "ignored": 6,
+    "interrupted": 4
+  },
+  "linkedByCallId": false,
+  "preflight": {
+    "source": "04 발신용 프롬프트 · 실제 OpenAI WebSocket · 8 kHz PCMU · 모의 전화 출력",
+    "normalMs": {"N1": 1759, "N4": 2039},
+    "pause": {"id": "P2", "gapMs": 2290, "repliesAfterResume": 1, "responseMs": 1885},
+    "ignored": ["F2", "F3"],
+    "interruption": {"id": "I3", "clearRequestMs": 600}
+  }
+}
