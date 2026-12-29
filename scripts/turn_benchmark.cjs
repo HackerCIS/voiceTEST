@@ -4,6 +4,7 @@
 // "prompt" to trigger an answer and overlapMs to inject speech during that answer.
 // leadMs and tailMs mark non-speech padding. Use freshSession for isolation.
 // Explicit quickInterrupt true/false adds a post-gain playback tap for mode 02.
+// sohriInput (epd, conformer, barge_in) picks the mode 09 input, checked on session.created.
 const fs = require('node:fs');
 const path = require('node:path');
 const { chromium } = require('playwright');
@@ -95,13 +96,14 @@ function installMeter(measurePlayback) {
         window.bench.vad = input?.turn_detection;
         window.bench.model = e.session.model;
         window.bench.reasoningEffort = e.session.reasoning?.effort;
+        window.bench.sohri = e.session.sohri;
       }
       if (e.type === "session.updated") mark(e.type, e.session.audio?.input?.turn_detection);
       if (['input_audio_buffer.speech_started', 'input_audio_buffer.speech_stopped',
         'conversation.item.input_audio_transcription.completed', 'response.created',
         'response.done','sohri.tts_stream_start','sohri.tts_stream_end','sohri.tts_stream_aborted',
         'output_audio_buffer.started','output_audio_buffer.stopped','output_audio_buffer.cleared',
-        'sohri.dialog_complete','error'].includes(e.type)) {
+        'sohri.speech_candidate','sohri.dialog_complete','error'].includes(e.type)) {
         mark(e.type, e.response?.status || e.duration_ms || e.error?.code);
       }
     });
@@ -110,10 +112,16 @@ function installMeter(measurePlayback) {
   document.addEventListener('DOMContentLoaded', () => {
     const watch = (id, fn) => new MutationObserver(fn).observe(document.querySelector(id), { childList: true });
     watch('#mode-badge', () => mark('badge', document.querySelector('#mode-badge').textContent));
-    watch('#transcript', (changes) => {
-      for (const change of changes) for (const node of change.addedNodes) {
-        if (node.matches?.('.message')) messages.push([now(), node.classList.contains('user')?'user':'agent', node.querySelector('p').textContent]);
+    const add = node => messages.push([now(), node.classList.contains('user')?'user':'agent', node.querySelector('p').textContent]);
+    // A live caption counts once, when its final transcript replaces the partials.
+    new MutationObserver((changes) => {
+      for (const { type, target, addedNodes, oldValue } of changes) {
+        if (type === 'childList') {
+          for (const node of addedNodes) if (node.matches?.('.message:not(.partial)')) add(node);
+        } else if (/\bpartial\b/.test(oldValue) && target.matches('.message:not(.partial)')) add(target);
       }
+    }).observe(document.querySelector('#transcript'), {
+      childList: true, subtree: true, attributes: true, attributeFilter: ['class'], attributeOldValue: true,
     });
   });
   window.bench = {
@@ -169,6 +177,7 @@ async function run(mode, plan, inputDir, outDir, browser) {
       await page.locator('#sohri-settings summary').click();
       await page.locator('#sohri-silence').fill(String(plan.sohriEndSilence));
     }
+    if (mode === 'sohri' && plan.sohriInput) await page.locator('#sohri-input').selectOption(plan.sohriInput);
     await page.locator('#start-button').click();
     const connected = await wait(()=>document.querySelector('#status-dot').dataset.state==='connected' ||
       document.querySelector('#error-message').textContent, null, 28000);
@@ -191,6 +200,12 @@ async function run(mode, plan, inputDir, outDir, browser) {
             ? ['auto','medium'].includes(vad.eagerness) : vad.eagerness === expected);
       if (!matches || vad.create_response !== !manual || vad.interrupt_response !== !manual)
         throw new Error('Unexpected server VAD configuration');
+    }
+    if (mode === 'sohri' && plan.sohriInput) {
+      const got = await page.evaluate(() => bench.sohri) || {};
+      const conformer = plan.sohriInput !== 'epd';
+      if ((got.speechInput === 'conformer') !== conformer || Boolean(got.bargeInEnabled) !== (plan.sohriInput === 'barge_in'))
+        throw new Error('MAGO did not apply ' + plan.sohriInput);
     }
     for (const trial of plan.trials) {
       if (!(await wait(()=>bench.idle(), null, 18000))) throw new Error('Session no longer ready');
@@ -230,7 +245,7 @@ async function run(mode, plan, inputDir, outDir, browser) {
         row.quickInterrupt = plan.quickInterrupt;
         row.playbackFrames = await page.evaluate(mark=>bench.playbackFrames.filter(t=>t>=mark),mark);
       }
-      if (mode === 'sohri') row.endSilence = plan.sohriEndSilence ?? 1.5;
+      if (mode === 'sohri') Object.assign(row, {endSilence: plan.sohriEndSilence ?? 1.5, sohriInput: plan.sohriInput});
       fs.writeFileSync(path.join(outDir,mode+'-'+id+'.json'),JSON.stringify(row), {mode:0o600,flag:'wx'});
       debug([id, result.frames.length, result.messages.map(m=>m[1]), Math.round(result.until-inputEnd)]);
     }

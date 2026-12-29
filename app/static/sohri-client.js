@@ -1,4 +1,17 @@
-// Sohri is half-duplex. Only the user's mute button changes the microphone track.
+// The microphone track keeps streaming while the AI talks, so MAGO can hear the user
+// cut in and stop the answer itself. Only the user's mute button changes the track.
+const CONNECT_QUERY = {
+  epd: "",
+  conformer: "?speechInput=conformer",
+  barge_in: "?speechInput=conformer&bargeInEnabled=true",
+};
+
+// session.created reports what the call really got. EPD calls omit both fields.
+export function appliedInput(session) {
+  if (session?.sohri?.speechInput !== "conformer") return "epd";
+  return session.sohri.bargeInEnabled === true ? "barge_in" : "conformer";
+}
+
 export function buildSohriSession({ scenarioSlug, voicePreset, botFirst, minSpeech, endSilence, epdTimeout }) {
   if (![minSpeech, endSilence, epdTimeout].every(Number.isFinite)
       || minSpeech < 0.1 || minSpeech > 1800 || endSilence < 0.1 || endSilence > 5
@@ -13,7 +26,7 @@ export function buildSohriSession({ scenarioSlug, voicePreset, botFirst, minSpee
 }
 
 export function createSohriDialog({
-  onSession, onState, onTranscript, onCaption, onAudio, onFailure, onEnd,
+  onInput, onSession, onState, onPartial, onTranscript, onCaption, onAudio, onInterrupted, onFailure, onEnd,
 }) {
   let responseId = null;
   let startedAt = null;
@@ -23,6 +36,7 @@ export function createSohriDialog({
   const captions = new Set();
   const finished = new Set();
   const searches = new Map();
+  const segments = new Map();
   let searchTurn;
 
   function retireSearch() {
@@ -46,19 +60,42 @@ export function createSohriDialog({
     else onState("듣는 중", false);
   }
 
+  // MAGO sends stream_aborted, response.done (cancelled) or both, in either order.
+  // It may also abort after response.done (completed), while audio is still playing.
+  function interrupt(id) {
+    if (startedAt !== null) onInterrupted();
+    onFailure("", "cancelled");
+    finish(id);
+  }
+
   function receive(event) {
     const id = event.response_id || event.response?.id;
     if (id && finished.has(id)) return;
     switch (event.type) {
       case "session.created":
+        onInput(appliedInput(event.session));
+        onSession(event.session);
+        break;
       case "session.updated":
         onSession(event.session);
         break;
-      case "conversation.item.input_audio_transcription.completed":
+      case "sohri.input_audio_transcription.partial": {
+        // Each partial is the whole utterance so far. Drop out-of-order ones,
+        // including any that trail the final transcript.
+        const { item_id: item, segment_index: segment = 0, transcript } = event;
+        if (!item || !transcript?.trim() || segment < segments.get(item)) return;
+        segments.set(item, segment);
+        onPartial(transcript, item);
+        break;
+      }
+      case "conversation.item.input_audio_transcription.completed": {
         if (!event.transcript?.trim()) return;
-        onTranscript(event.transcript, event.event_id);
+        const item = event.item_id ?? event.event_id;
+        segments.set(item, Infinity);
+        onTranscript(event.transcript, item);
         onState("응답 대기", true);
         break;
+      }
       case "response.created":
         if (id === responseId) return;
         if (responseId) resetResponse();
@@ -98,16 +135,14 @@ export function createSohriDialog({
           onFailure("Sohri가 응답을 만들지 못했습니다.", "failed");
           finish(id);
         } else if (event.response?.status === "cancelled") {
-          onFailure("", "cancelled");
-          finish(id);
+          interrupt(id);
         } else if (event.response?.status === "completed" && startedAt === null && !captions.has(id)) {
           // With botFirst=false the opening response is empty, with no TTS events.
           finish(id);
         }
         break;
       case "sohri.tts_stream_aborted":
-        onFailure("", "cancelled");
-        finish(id);
+        interrupt(id);
         break;
       case "sohri.dialog_complete":
         ending = true;
@@ -162,7 +197,7 @@ function waitFor(target, event, ready, signal, timeout, message) {
   });
 }
 
-export function createSohriSession(settings, callbacks) {
+export function createSohriSession(settings, callbacks, input = "epd") {
   if (!navigator.mediaDevices?.getUserMedia) throw new Error("마이크 사용을 위해 localhost 또는 HTTPS로 접속해 주세요.");
   const pc = new RTCPeerConnection({ iceServers: [{ urls: "stun:stun.l.google.com:19302" }] });
   const dc = pc.createDataChannel("oai-events");
@@ -236,7 +271,7 @@ export function createSohriSession(settings, callbacks) {
       await waitFor(pc, "icegatheringstatechange", () => pc.iceGatheringState === "complete", signal, 3000);
       const offer = pc.localDescription.sdp;
       if (!offer.includes("a=candidate:")) throw new Error("ICE 후보를 찾지 못했습니다. 네트워크를 확인해 주세요.");
-      const response = await fetch("/api/sohri/connect", {
+      const response = await fetch(`/api/sohri/connect${CONNECT_QUERY[input]}`, {
         method: "POST", signal, headers: { "Content-Type": "application/sdp" }, body: offer,
       });
       if (!response.ok) {

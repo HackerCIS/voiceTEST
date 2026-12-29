@@ -14,6 +14,12 @@ router = APIRouter(prefix="/api/sohri")
 CALLS_URL = "https://webrtc.magosohri.com/v1/realtime/calls"
 API_URL = "https://api.magosohri.com/v1"
 NO_STORE = {"Cache-Control": "no-store"}
+# Fixed for the life of a call, so MAGO takes them on the SDP URL instead of
+# session.update. Omitting both keeps the original half-duplex EPD input.
+CONNECT_OPTIONS = {
+    "speechInput": {"epd", "conformer"},
+    "bargeInEnabled": {"true", "false"},
+}
 
 
 def _api_key() -> str:
@@ -62,6 +68,17 @@ async def _request(
     return response
 
 
+def _connect_url(request: Request) -> str:
+    """Forward only documented options, never an arbitrary client query."""
+    query = request.query_params
+    for name, value in query.multi_items():
+        if value not in CONNECT_OPTIONS.get(name, ()) or len(query.getlist(name)) > 1:
+            raise _error(400, "Sohri 음성 입력 설정을 확인해 주세요.")
+    if query.get("bargeInEnabled") == "true" and query.get("speechInput") != "conformer":
+        raise _error(400, "끼어들기는 Conformer 음성 입력에서만 사용할 수 있습니다.")
+    return str(httpx.URL(CALLS_URL, params=dict(query))) if query else CALLS_URL
+
+
 @router.post("/connect", status_code=201, response_class=Response)
 async def connect(request: Request) -> Response:
     media_type = request.headers.get("content-type", "").split(";")[0].strip().lower()
@@ -70,7 +87,8 @@ async def connect(request: Request) -> Response:
     offer = await request.body()
     if not offer.strip():
         raise _error(400, "Sohri 연결 요청에 SDP가 비어 있습니다.")
-    response = await _request(request.app.state.api_client, CALLS_URL, offer=offer)
+    url = _connect_url(request)
+    response = await _request(request.app.state.api_client, url, offer=offer)
     if not response.content.lstrip().startswith(b"v="):
         raise _error(502, "Sohri 연결 응답에 SDP가 없습니다.")
     return Response(

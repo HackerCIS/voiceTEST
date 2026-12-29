@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildSohriSession, createSohriDialog } from "../app/static/sohri-client.js";
+import { appliedInput, buildSohriSession, createSohriDialog } from "../app/static/sohri-client.js";
 import { parseRecords, TurnLatency } from "../app/static/latency.js";
 
 const config = {
@@ -29,7 +29,8 @@ function harness(t) {
   tracker.beginSession({ mode: "sohri", sessionId: "test", model: "Sohri Realtime" });
   const callbacks = {
     onState: t.mock.fn(), onEnd: t.mock.fn(), onCaption: t.mock.fn(),
-    onTranscript: (_, key) => tracker.start({ key, kind: "transcript", startSource: "transcript" }),
+    onInput: t.mock.fn(), onSession: t.mock.fn(), onPartial: t.mock.fn(), onInterrupted: t.mock.fn(),
+    onTranscript: t.mock.fn((_, key) => tracker.start({ key, kind: "transcript", startSource: "transcript" })),
     onAudio(id, greeting) {
       tracker.bindResponse(id, { greeting });
       tracker.finish("sohri.tts_stream_start", id);
@@ -116,8 +117,82 @@ for (const first of ["aborted", "cancelled"]) {
     h.advance(4000);
     assert.equal(h.state(), "생성 중");
     assert.equal(h.onFailure.mock.callCount(), 1);
+    assert.equal(h.onInterrupted.mock.callCount(), 1);
   });
 }
+
+test("the applied input comes from session.created and falls back to half-duplex EPD", (t) => {
+  const h = harness(t);
+  const created = (sohri) => {
+    h.send("session.created", { session: { id: "s", sohri } });
+    return h.onInput.mock.calls.at(-1).arguments[0];
+  };
+  assert.equal(created({ speechInput: "conformer", bargeInEnabled: true }), "barge_in");
+  assert.equal(created({ speechInput: "conformer", bargeInEnabled: false }), "conformer");
+  assert.equal(created({ speechInput: "epd", bargeInEnabled: true }), "epd");
+  assert.equal(created(undefined), "epd");
+  assert.equal(appliedInput(undefined), "epd");
+  // Later updates carry the scenario, not the connect options.
+  h.send("session.updated", { session: { sohri: { applied: {} } } });
+  assert.equal(h.onInput.mock.callCount(), 4);
+  assert.equal(h.onSession.mock.callCount(), 5);
+});
+
+test("partials replace one utterance by item_id and never trail its final transcript", (t) => {
+  const h = harness(t);
+  const partial = (item_id, segment_index, transcript) =>
+    h.send("sohri.input_audio_transcription.partial", { event_id: Math.random(), item_id, segment_index, transcript });
+  const final = (data) => h.send("conversation.item.input_audio_transcription.completed", data);
+  partial("a", 0, "오늘");
+  partial("a", 1, "오늘 산책");
+  partial("a", 0, "오늘 산");
+  partial("a", 1, " ");
+  final({ item_id: "a", event_id: "e1", transcript: "오늘 산책 다녀왔어요." });
+  partial("a", 1, "오늘 산책 다녀");
+  // A short utterance can arrive without partials.
+  final({ item_id: "b", event_id: "e2", transcript: "네" });
+  assert.deepEqual(h.onPartial.mock.calls.map((c) => c.arguments), [["오늘", "a"], ["오늘 산책", "a"]]);
+  assert.deepEqual(h.onTranscript.mock.calls.map((c) => c.arguments), [["오늘 산책 다녀왔어요.", "a"], ["네", "b"]]);
+});
+
+test("barge-in stops an answer that finished generating and measures the new turn", (t) => {
+  const h = harness(t);
+  const final = (item_id) =>
+    h.send("conversation.item.input_audio_transcription.completed", { item_id, transcript: "말씀" });
+  final("first");
+  h.response("long");
+  h.send("sohri.dialog_text", { response_id: "long", text: "긴 답변" });
+  h.advance(2000);
+  h.tts("long", "start");
+  h.advance(1000);
+  h.tts("long", "end", { duration_ms: 9000 });
+  h.done("long");
+  assert.equal(h.state(), "AI 말하는 중");
+  // The order observed on a live MAGO call.
+  h.send("sohri.speech_candidate", { data: { activityId: "second" } });
+  h.send("input_audio_buffer.speech_started", { item_id: "second" });
+  h.tts("long", "aborted", { played_ms: 1000 });
+  assert.equal(h.state(), "듣는 중");
+  h.send("sohri.input_audio_transcription.partial", { item_id: "second", segment_index: 1, transcript: "말" });
+  h.advance(2500);
+  final("second");
+  h.response("next");
+  h.advance(700);
+  h.tts("next", "start");
+  h.advance(6000);
+  assert.equal(h.state(), "AI 말하는 중", "the old playback timer must not end the new answer");
+  assert.equal(h.onInterrupted.mock.callCount(), 1);
+  assert.deepEqual(h.records.map((r) => [r.status, r.latencyMs]), [["complete", 2000], ["complete", 700]]);
+});
+
+test("cancelling before any audio does not mark an answer as interrupted", (t) => {
+  const h = harness(t);
+  h.response("quiet");
+  h.done("quiet", "cancelled");
+  h.tts("quiet", "aborted");
+  assert.equal(h.state(), "듣는 중");
+  assert.equal(h.onInterrupted.mock.callCount(), 0);
+});
 
 test("search updates ignore stale sequence numbers, clear on caption and handle failed turns", (t) => {
   const h = harness(t);

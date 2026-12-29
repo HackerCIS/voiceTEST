@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>MAGO 끼어들기 추가 후 비교 | Voice Lab</title>
+@@style@@
+<style>
+.intro{padding:34px 0 8px;max-width:920px}
+.intro h1{margin:8px 0 14px}
+.intro .lead{color:#40585c;max-width:none}
+.eyebrow{color:var(--green)}
+.cases{font-size:14px}
+.cases th,.cases td{padding:10px 9px}
+.cases thead th{font-size:13px;line-height:1.35}
+.cases th:first-child{padding-left:18px;width:19%}
+.cases tbody th{font-weight:550}
+.cases .group th{background:var(--light);font-weight:700}
+.cases em{color:#a3460b;font-style:normal}
+.points{padding-left:21px;margin:12px 0 0;font-size:15px;color:#3f575a}
+.scroll{overflow-x:auto}
+@media(max-width:780px){
+ .cases{display:table;min-width:820px}
+ .cases tbody{display:table-row-group}
+ .cases thead{display:table-header-group;position:static;width:auto;height:auto;clip-path:none}
+ .cases tr,.cases tbody tr{display:table-row}
+ .cases th,.cases td{display:table-cell}
+}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap bar"><a class="brand" href="#summary">VOICE LAB</a>
+<nav aria-label="보고서 목차"><a href="#models">설정별 비교</a><a href="#backchannel">02 맞장구</a><a href="#mago">09 MAGO</a><a href="#cases">사례별 값</a><a href="#evidence">측정 기준</a></nav></div></header>
+<main class="wrap" id="summary">
+<section class="intro">
+<div class="eyebrow">2026년 12월 29일 · 브라우저 실측 @@trials@@회</div>
+<h1>MAGO 끼어들기가 동작합니다.<br>멈추기까지는 @@bi_stop@@ 걸립니다</h1>
+<p class="lead">09 MAGO는 AI가 말하는 중에 한 요청을 @@bi_interrupt@@회 받아들였습니다. 기존 설정에서는 @@epd_interrupt@@회였습니다. 다만 01·02·03은 @@hy_stop@@~@@oa_stop@@에 멈춰 MAGO보다 약 1초 빨랐고, 일반 응답도 02(@@oa_ms@@)와 01(@@el_ms@@)이 MAGO(@@bi_ms@@)보다 빨랐습니다.</p>
+</section>
+
+<section class="block" id="models" style="margin-top:26px">
+<div class="sectionhead"><h2>설정별 비교</h2><p>같은 음원 15개를 설정마다 두 번씩 새 대화에서 재생했습니다.</p></div>
+<div class="panel">
+<table class="matrix">
+<thead><tr><th>설정</th><th>일반 응답 (중앙값)</th><th>이어 말하기 기다림</th><th>맞장구에 계속 말함</th><th>끼어들기 받아들임</th><th>멈추기까지 (중앙값)</th></tr></thead>
+<tbody>@@matrix@@</tbody>
+</table>
+<div class="explain"><h3>모든 상황에서 앞선 설정은 없었습니다</h3>
+<ul class="points">
+<li><b>02 OpenAI 최적화</b>는 맞장구 구분을 고쳐 @@oa0_backchannel@@에서 @@oa_backchannel@@이 됐습니다. 끼어들기는 그대로 @@oa_interrupt@@회 받아들였지만, 멈추기까지 걸린 시간은 @@oa0_stop@@에서 @@oa_stop@@로 늘었습니다. 이어 말하기는 @@oa_pause@@회 기다려 01·03보다 적습니다.</li>
+<li><b>01과 03</b>은 뒷말을 모두 기다리고 끼어들기도 모두 받아들였습니다. 대신 맞장구 6회에 모두 말을 끊거나 따로 답했습니다. 01의 일반 응답은 1.23~5.13초로 편차가 컸습니다.</li>
+<li><b>09 MAGO 끼어들기</b>는 짧은 “예”와 “그래요”에 계속 말했습니다. 02·01·03보다 늦게 멈추고 늦게 답했습니다.</li>
+<li><b>09 MAGO 기존</b>의 맞장구 통과는 구분한 결과가 아닙니다. AI가 말하는 동안 듣지 않기 때문에 끼어들기도 모두 놓쳤습니다.</li>
+</ul></div>
+</div>
+</section>
+
+<section class="block" id="backchannel">
+<div class="sectionhead"><h2>02 맞장구 개선 전후</h2><p>맞장구 18개와 길이가 비슷한 짧은 요청 16개를 추가로 재생했습니다. 개선 전은 한 번, 개선 후는 두 번입니다.</p></div>
+<div class="panel scroll">
+<table class="cases"><thead><tr><th>항목</th><th>개선 전</th><th>개선 후</th></tr></thead><tbody>
+<tr><th scope="row">맞장구에도 원래 답변을 이어 감</th><td>@@oa0_short_kept@@</td><td><b>@@oa_short_kept@@</b></td></tr>
+<tr><th scope="row">그중 멈추지 않음 / 잠깐 멈췄다 이어 감</th><td>@@oa0_short_steady@@회 / @@oa0_short_paused@@회</td><td>@@oa_short_steady@@회 / @@oa_short_paused@@회 (멈춘 시간 중앙값 @@oa_short_pause@@)</td></tr>
+<tr><th scope="row">짧은 요청을 받아들임</th><td>@@oa0_short_asked@@</td><td>@@oa_short_asked@@</td></tr>
+<tr><th scope="row">짧은 요청에 멈추기까지 (중앙값)</th><td>@@oa0_short_stop@@</td><td>@@oa_short_stop@@</td></tr>
+<tr><th scope="row">짧은 요청이 끝난 뒤 새 답변까지 (중앙값)</th><td>@@oa0_short_next@@</td><td>@@oa_short_next@@</td></tr>
+</tbody></table>
+<div class="explain"><h3>맞장구에는 이어 말하고, 요청에는 조금 늦게 멈춥니다</h3>
+<ul class="points">
+<li>전에는 0.46초 넘게 이어진 소리를 끼어들기로 보고 답변을 취소했습니다. “그래요”와 “잠깐만요”는 길이가 비슷해 이 방법으로는 구분할 수 없었습니다.</li>
+<li>이제 먼저 소리를 35%로 낮추고, 0.76초를 넘으면 그 자리에서 멈춘 뒤 전사로 판단합니다. 맞장구면 멈춘 곳부터 이어 말하고, 요청이면 답변을 취소합니다.</li>
+<li>“그만”처럼 짧은 요청에는 약 0.5초에 소리를 낮추지만, 완전히 멈추는 것은 전사가 나온 뒤입니다.</li>
+<li>개선 후 남은 실패 2회는 “맞아요.”가 “맞아요?”라는 질문으로 전사된 경우입니다.</li>
+</ul></div>
+</div>
+</section>
+
+<section class="block" id="mago">
+<div class="sectionhead"><h2>09 MAGO에서 달라진 점과 남은 문제</h2></div>
+<div class="split">
+<div class="panel pad"><h3>끼어들기 @@epd_interrupt@@ → @@bi_interrupt@@</h3>
+<ul class="points">
+<li>말을 시작한 뒤 @@bi_stops@@ 사이에 AI가 멈췄고, 새 요청에 답했습니다.</li>
+<li>MAGO가 사람의 말인지 판단하는 데만 @@bi_heard@@ 걸렸고, 판단한 뒤에는 0.1초 안에 멈췄습니다. 브라우저가 먼저 소리를 줄이는 방법도 있지만, 맞장구에도 소리가 끊길 수 있어 넣지 않았습니다.</li>
+<li>종료 무음 설정은 Conformer에도 적용됩니다. 0.8초로 줄이면 응답 중앙값이 @@bi_ms@@에서 @@bi08_ms@@로 빨라지지만 이어 말하기는 @@bi08_pause@@회만 기다렸습니다. 2.6초로 늘리면 @@bi26_pause@@회를 기다리지만 응답은 @@bi26_ms@@로 느려집니다.</li>
+</ul></div>
+<div class="panel pad"><h3>MAGO에 확인할 점</h3>
+<ul class="points">
+<li><b>답변을 준비하는 동안 한 말을 놓칩니다.</b> 1.5초 넘게 쉬었다가 이어 말한 6회 모두 뒷말이 전사에서 빠졌습니다. 이 구간에 <code>response.cancel</code>을 보내도 하던 말은 전사되지 않았습니다. 끼어들기가 이 구간에도 적용될 수 있는지 확인이 필요합니다.</li>
+<li><b>발화 감지가 늦습니다.</b> @@bi_heard@@ 걸립니다. 더 빨리 감지하는 설정이 있는지 물어보세요.</li>
+<li><b>일반 응답이 기존보다 느립니다.</b> 중앙값이 @@epd_ms@@에서 @@bi_ms@@로 늘었습니다. 같은 종료 무음 1.5초에서 말이 끝난 뒤 전사가 확정되기까지 기존은 @@epd_final@@, Conformer는 @@bi_final@@ 걸렸습니다.</li>
+<li><b>“그렇지”에 두 번 모두 멈췄습니다.</b> 맞장구로 넘길 표현을 지정할 수 있는지 확인해 보세요.</li>
+</ul></div>
+</div>
+</section>
+
+<section class="block" id="cases">
+<div class="sectionhead"><h2>사례별 값</h2><p>칸마다 1·2회차 순서입니다. 주황색은 기준을 통과하지 못한 결과입니다.</p></div>
+<div class="panel scroll">
+<table class="cases"><thead><tr><th>사례</th>@@heads@@</tr></thead><tbody>@@details@@</tbody></table>
+</div>
+<p class="caption" style="margin-top:12px">일반 응답과 이어 말하기는 말이 끝난 뒤 AI 음성이 들릴 때까지의 시간, 끼어들기는 말을 시작한 뒤 AI 음성이 멈출 때까지의 시간입니다.</p>
+</section>
+
+<section class="bottom" id="evidence">
+<div class="sectionhead"><h2>측정 기준과 한계</h2></div>
+<ul class="points">
+<li>음원은 OpenAI 음성 합성으로 만든 고령자 말투의 한국어입니다. 12월 15~16일 시험의 실제 어르신 음원과 다르므로 두 시험의 수치를 직접 비교하지 마세요. 실제 어르신의 발음, 작은 목소리, 주변 소음은 반영되지 않았습니다.</li>
+<li>일반 응답은 10초 안에 답하면 통과입니다. 이어 말하기는 1.02~2.30초 쉰 뒤 뒷말까지 듣고 한 번만 답해야 통과합니다.</li>
+<li>맞장구는 AI가 말을 시작한 지 약 1초 뒤에 재생했습니다. 말이 끝난 뒤에도 0.6초 넘게 답변을 이어 가고, 따로 답하지 않아야 통과합니다. 02가 소리를 낮추거나 잠깐 멈췄다가 같은 답변을 이어 간 경우도 통과로 셌습니다.</li>
+<li>02의 개선 전후는 같은 날 다른 시간에 쟀습니다. 일반 응답 중앙값이 @@oa0_ms@@에서 @@oa_ms@@로 달라져, 두 코드를 번갈아 다시 쟀더니 개선 전 1.83초, 개선 후 1.78초(각 11회)로 차이가 없었습니다. 이 확인 시험은 CSV에 넣지 않았습니다.</li>
+<li>추가 맞장구와 짧은 요청은 다른 목소리 두 개로 만들었습니다. “음, 그렇구나”처럼 최대 2.4초까지 느리게 말한 음원도 있어 실제 어르신의 맞장구(12월 녹음 0.28~0.59초)보다 깁니다.</li>
+<li>끼어들기는 AI가 멈추고, 새 말을 전사하고, 이어서 답하면 받아들인 것으로 봅니다. 이전 보고서의 ‘1초 안에 중단’ 조건은 빼고 멈추기까지 걸린 시간을 따로 표시했습니다.</li>
+<li>답변 내용과 전사의 정확도는 채점하지 않았습니다. 설정별 일반 응답 8회, 이어 말하기 8회, 맞장구 6회, 끼어들기 8회로 표본이 작습니다. 09의 0.8초와 2.6초 설정은 일반 응답과 이어 말하기만 시험했고, 2.6초는 다른 설정이 끝난 뒤 따로 돌렸습니다.</li>
+<li>헤드리스 Chrome에서 여러 대화를 동시에 돌렸습니다. 스피커 소리가 마이크로 되돌아오는 상황, 전화망, 실제 기기는 시험하지 않았습니다. 전화가 필요한 04~06과 음색 ID가 없는 07·08은 제외했습니다.</li>
+</ul>
+</section>
+</main>
+</body>
+</html>

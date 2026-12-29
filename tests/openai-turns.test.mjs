@@ -5,10 +5,10 @@ import { createTurnControl, isAcknowledgement } from "../app/static/openai-turns
 function rig(t, quick = false) {
   let time = 0;
   t.mock.timers.enable({ apis: ["setTimeout"] });
-  const actions = [], sent = [], turns = [], gain = [];
+  const actions = [], sent = [], turns = [], gain = [], endings = [];
   const c = createTurnControl({
-    quick, silence: muted => gain.push([time,muted]), now: () => time, decision: flag => actions.push(flag), send: msg => sent.push(msg),
-    begin: (id, at) => turns.push([id, at]), onIgnore() {},
+    quick, output: (level, lag) => gain.push([time,level,lag]), now: () => time, decision: flag => actions.push(flag), send: msg => sent.push(msg),
+    begin: (id, at) => turns.push([id, at]), onIgnore() {}, onEnded: id => endings.push(id),
   });
   const advance = ms => { time += ms; t.mock.timers.tick(ms); };
   const fire = (name, data = {}) => c.event({ type: name, ...data });
@@ -27,12 +27,12 @@ function rig(t, quick = false) {
     fire("output_audio_buffer.started", { response_id:"r" });
   };
   t.after(() => c.close());
-  return { c, actions, sent, turns, gain, fire, advance, start, stop, transcribe, speak, playback };
+  return { c, actions, sent, turns, gain, endings, fire, advance, start, stop, transcribe, speak, playback };
 }
 
 test("Only affirmative backchannels qualify, not questions, refusals or new requests", () => {
-  for (const text of ["예, 예.", "그렇지.", "아 그래요", "네!"]) assert.ok(isAcknowledgement(text));
-  for (const text of ["아니요", "그렇지?", "네, 다시요.", "", "잠시만요", "그만"]) assert.ok(!isAcknowledgement(text));
+  for (const text of ["예, 예.", "그렇지.", "아 그래요", "네!", "그렇죠.", "그러게요.", "음, 그렇구나.", "아, 그래요?", "네 네 네 네"]) assert.ok(isAcknowledgement(text));
+  for (const text of ["아니요", "그렇지?", "네, 다시요.", "", "잠시만요", "그만", "네?", "맞아요?", "뭐가 그래요?", "그럼 다음은요", "오늘은요", "아니, 그래요"]) assert.ok(!isAcknowledgement(text));
 });
 
 test("A short non-overlapping reply still triggers exactly one answer", t => {
@@ -91,20 +91,124 @@ test("A delayed transcript can't block a reply or revive a closed session", t =>
   assert.equal(r.sent.length, 1);
 });
 
-test("Quick stop silences the active stream on sustained speech and only reopens for a new response", t => {
+const commit = (r, text) => {
+  r.advance(500); r.fire("input_audio_buffer.committed", {item_id:"a"});
+  if (text != null) r.transcribe(text);
+};
+
+test("Quick mode lowers, pauses, then cancels once speech is surely a new turn", t => {
   const r = rig(t, true);
   r.playback();
   r.speak(460, 0.01);
   assert.deepEqual(r.gain, []);
+  r.speak(1500, 0.01);
+  assert.deepEqual(r.gain, [[460,0.35,0], [760,0,0]]);
+  assert.deepEqual(r.actions, ["soften","pause"]);
+  assert.ok(!r.sent.some(e => e.type === "response.cancel"));
   r.speak(400, 0.01);
-  assert.deepEqual(r.gain, [[460, true]]);
-  assert.deepEqual(r.actions, ["interrupt"]);
+  assert.deepEqual(r.gain.at(-1), [2000,0,0]);
+  assert.deepEqual(r.sent.slice(-2).map(e => e.type), ["response.cancel","output_audio_buffer.clear"]);
   r.fire("output_audio_buffer.cleared", {response_id:"r"});
   r.fire("output_audio_buffer.started", {response_id:"r"});
   r.fire("response.done", {response:{id:"r"}});
-  assert.equal(r.gain.length, 1);
+  assert.equal(r.gain.length, 3);
+  // Long speech doesn't wait for its transcript.
+  commit(r);
+  assert.deepEqual(r.actions, ["soften","pause","interrupt","respond"]);
   r.fire("response.created", {response:{id:"next"}});
-  assert.deepEqual(r.gain.at(-1),[860, false]);
+  assert.equal(r.gain.length, 3);
+  r.fire("output_audio_buffer.started", {response_id:"next"});
+  assert.deepEqual(r.gain.at(-1).slice(1), [1,0]);
+});
+
+test("A one-word acknowledgement only lowers the voice, whatever its loudness", t => {
+  const r = rig(t, true);
+  r.playback(); r.speak(700, 0.01); commit(r, "그렇지.");
+  assert.deepEqual(r.gain, [[460,0.35,0], [1200,1,0]]);
+  assert.deepEqual(r.actions, ["soften","ignore"]);
+  assert.ok(!r.sent.some(e => /cancel|output_audio|create/.test(e.type)));
+});
+
+test("A repeated acknowledgement pauses the voice and resumes where it stopped", t => {
+  const r = rig(t, true);
+  r.playback(); r.speak(600, 0.01); r.advance(300); r.speak(600, 0.01); commit(r, "그렇지, 그렇지.");
+  assert.deepEqual(r.actions, ["soften","pause","ignore"]);
+  const [paused, resumed] = r.gain.slice(-2);
+  assert.equal(paused[1], 0);
+  assert.deepEqual(resumed, [2000, 1, 2000 - paused[0]]);
+  assert.ok(!r.sent.some(e => /cancel|output_audio|create/.test(e.type)));
+});
+
+test("A short request as long as an acknowledgement stops the answer on its transcript", t => {
+  const r = rig(t, true);
+  r.playback(); r.speak(600, 0.01); commit(r, "그만.");
+  assert.deepEqual(r.actions, ["soften","interrupt","respond"]);
+  assert.deepEqual(r.gain.at(-1), [1100,0,0]);
+  assert.deepEqual(r.sent.slice(-3).map(e => e.type), ["response.cancel","output_audio_buffer.clear","response.create"]);
+});
+
+test("Playback stays in overlap handling until a resumed voice catches up", t => {
+  const r = rig(t, true);
+  r.playback(); r.speak(1000, 0.01);
+  r.fire("response.done", {response:{id:"r"}});
+  r.fire("output_audio_buffer.stopped", {response_id:"r"});
+  commit(r, "네, 네, 네.");
+  const lag = r.gain.at(-1)[2];
+  assert.equal(lag, 740);
+  assert.ok(r.c.trailing);
+  assert.deepEqual(r.endings, []);
+  assert.notEqual(r.sent.at(-1).type, "session.update");
+  r.advance(100); // The server finished 500 ms before the voice resumed.
+  assert.notEqual(r.sent.at(-1).type, "session.update");
+  r.advance(lag);
+  assert.ok(!r.c.trailing);
+  assert.deepEqual(r.endings, ["r"]);
+  assert.equal(r.sent.at(-1).session.audio.input.turn_detection.type, "semantic_vad");
+});
+
+test("A new answer during a resumed tail is not ended by the old tail", t => {
+  const r = rig(t, true);
+  r.playback(); r.speak(1000, 0.01);
+  r.fire("response.done", {response:{id:"r"}});
+  r.fire("output_audio_buffer.stopped", {response_id:"r"});
+  commit(r, "네, 네, 네.");
+  r.fire("response.created", {response:{id:"typed"}});
+  r.fire("output_audio_buffer.started", {response_id:"typed"});
+  assert.deepEqual(r.gain.at(-1).slice(1), [1,0]);
+  const before = r.sent.length;
+  r.advance(3000);
+  assert.equal(r.sent.length, before);
+});
+
+test("A request after the server finished drops the paused remainder without a late clear", t => {
+  const r = rig(t, true);
+  r.playback(); r.speak(1000, 0.01);
+  r.fire("response.done", {response:{id:"r"}});
+  r.fire("output_audio_buffer.stopped", {response_id:"r"});
+  commit(r, "다시 말해 주세요.");
+  assert.ok(!r.sent.some(e => /cancel|output_audio/.test(e.type)));
+  assert.deepEqual(r.sent.slice(-2).map(e => e.type), ["session.update","response.create"]);
+  assert.equal(r.gain.at(-1)[1], 0);
+});
+
+test("Words spoken while a transcript is pending are judged too", t => {
+  const r = rig(t, true);
+  r.playback(); r.speak(300, 0.01); commit(r);
+  r.speak(300, 0.01); r.advance(100); r.transcribe("네.");
+  assert.deepEqual(r.actions, ["ignore"]);
+  assert.ok(r.c.pending);
+  r.advance(400);
+  r.fire("input_audio_buffer.committed", {item_id:"b"}); r.transcribe("그만.", "b");
+  assert.deepEqual(r.actions, ["ignore","interrupt","respond"]);
+});
+
+test("A short noise without words leaves the answer alone, a long one doesn't", t => {
+  const r = rig(t, true);
+  r.playback(); r.speak(300, 0.01); commit(r, "");
+  assert.deepEqual(r.actions, ["ignore"]);
+  r.speak(1000, 0.01); r.advance(500);
+  r.fire("input_audio_buffer.committed", {item_id:"b"}); r.transcribe("", "b");
+  assert.deepEqual(r.actions, ["ignore","soften","pause","interrupt","respond"]);
 });
 
 test("Soft onsets and tails do not inflate the strong span of a brief acknowledgement", t => {
@@ -117,13 +221,15 @@ test("Soft onsets and tails do not inflate the strong span of a brief acknowledg
   assert.deepEqual(r.actions, ["ignore"]);
 });
 
-test("Sparse peaks and quiet speech keep the original 620 ms rule", t => {
+test("Sparse peaks and quiet speech react later, at 620 and 900 ms", t => {
   const r = rig(t, true);
   r.playback();
   r.speak(40, 0.01); r.speak(460, 0.0001); r.speak(40, 0.01);
   assert.deepEqual(r.actions, []);
   r.speak(140, 0.0001);
-  assert.deepEqual(r.gain, [[620,true]]);
+  assert.deepEqual(r.gain, [[620,0.35,0]]);
+  r.speak(300, 0.0001);
+  assert.deepEqual(r.gain.at(-1), [900,0,0]);
   r.c.close(); r.advance(2000);
   assert.ok(!r.sent.some(e=>e.type==="input_audio_buffer.commit"));
 });
@@ -189,7 +295,7 @@ test("A complete sentence triggers a reply on transcription without waiting for 
 test("Ignore an already-finished cancellation only after the same response has cleared", t => {
   const r = shortRig(t);
   const stale = {type:"error", error:{code:"response_cancel_not_active"}};
-  r.playback(); r.speak(550, 0.01);
+  r.playback(); r.speak(2100, 0.01);
   r.fire("response.done", {response:{id:"r", status:"completed"}});
   r.fire("output_audio_buffer.cleared", {response_id:"other"});
   assert.equal(r.c.isSettledCancellation(stale), false);
@@ -199,5 +305,38 @@ test("Ignore an already-finished cancellation only after the same response has c
   r.advance(500);
   r.fire("input_audio_buffer.committed", {item_id:"a"});
   assert.equal(r.c.isSettledCancellation(stale), false);
-  assert.deepEqual(r.actions, ["interrupt","respond"]);
+  assert.deepEqual(r.actions, ["soften","pause","interrupt","respond"]);
+});
+
+test("A cancellation settled after its short request was already answered stays quiet once", t => {
+  const r = rig(t, true);
+  const stale = {type:"error", error:{code:"response_cancel_not_active"}};
+  r.playback(); r.speak(600, 0.01); commit(r, "그만.");
+  r.fire("response.done", {response:{id:"r", status:"completed"}});
+  assert.equal(r.c.isSettledCancellation(stale), false);
+  r.fire("output_audio_buffer.cleared", {response_id:"r"});
+  r.fire("response.created", {response:{id:"next"}});
+  assert.equal(r.c.isSettledCancellation(stale), true);
+  assert.equal(r.c.isSettledCancellation(stale), false);
+});
+
+test("Speech resumed just before an early reply is created replaces that reply", t => {
+  const r = shortRig(t);
+  r.start(); r.speak(1000); r.stop(); r.transcribe("저녁은 먹었어요.");
+  r.start("b"); r.fire("response.created", {response:{id:"early"}});
+  r.speak(1500); r.stop("b"); r.transcribe("정리 좀 하려고요.", "b");
+  assert.deepEqual(r.sent, [{type:"response.create"}, {type:"response.cancel",response_id:"early"}, {type:"response.create"}]);
+});
+
+test("A slow transcript still saves the answer, a missing one ends the wait", t => {
+  const r = rig(t, true);
+  r.playback(); r.speak(1000, 0.01); commit(r);
+  r.advance(1500); r.transcribe("그래요.");
+  assert.equal(r.actions.at(-1), "ignore");
+  r.speak(1000, 0.01); r.advance(500);
+  r.fire("input_audio_buffer.committed", {item_id:"b"});
+  r.advance(2499);
+  assert.equal(r.actions.at(-1), "pause");
+  r.advance(1);
+  assert.deepEqual(r.actions.slice(-2), ["interrupt","respond"]);
 });
