@@ -6,7 +6,7 @@ import { createSohriSession } from "../app/static/sohri-client.js";
 const settings = { sohri: { scenarioSlug: "test", botFirst: true } };
 const answer = "v=0\r\na=setup:active\r\na=ice-lite\r\n";
 
-function harness(t) {
+function harness(t, input) {
   const track = { enabled: true, stop: t.mock.fn() };
   const mic = { getTracks: () => [track], getAudioTracks: () => [track] };
   const audio = { play: t.mock.fn(async () => {}) };
@@ -42,8 +42,10 @@ function harness(t) {
   }
   const comparison = { stop: t.mock.fn() };
   const session = createSohriSession(settings, {
-    onMic: () => comparison, onState() {}, onAudio() {}, onEnd: assert.fail, onFailure: assert.fail,
-  });
+    onMic: () => comparison, onState() {}, onAudio() {}, onEnd: assert.fail,
+    onFailure: (message) => assert.equal(message, ""),
+    onInterrupted() {},
+  }, input);
   t.after(() => session.end());
   return { session, track, comparison, pc, dc, post, audio, sent };
 }
@@ -144,3 +146,24 @@ test("ICE timeout uses local candidates when one interface is still gathering", 
   await connecting;
   assert.equal(post.mock.calls[0].arguments[1].body, pc.localDescription.sdp);
 });
+
+for (const [input, query] of [
+  ["epd", ""],
+  ["conformer", "?speechInput=conformer"],
+  ["barge_in", "?speechInput=conformer&bargeInEnabled=true"],
+]) {
+  test(`${input} is chosen on the connect URL, not in session.update`, async (t) => {
+    const { session, track, pc, dc, post, sent } = harness(t, input);
+    pc.iceGatheringState = "complete";
+    pc.createOffer = async () => ({ type: "offer", sdp: "v=0\r\na=candidate:local\r\n" });
+    dc.readyState = "open";
+    await session.connect();
+    session.greet();
+    assert.equal(post.mock.calls[0].arguments[0], `/api/sohri/connect${query}`);
+    assert.deepEqual(sent[0], { type: "session.update", session: settings });
+    dc.onmessage({ data: JSON.stringify({ type: "sohri.tts_stream_start", response_id: "r" }) });
+    dc.onmessage({ data: JSON.stringify({ type: "sohri.tts_stream_aborted", response_id: "r" }) });
+    assert.equal(track.enabled, true);
+    assert.equal(sent.length, 2, "MAGO stops its own answer; the client sends nothing");
+  });
+}

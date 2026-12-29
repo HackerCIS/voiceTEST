@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="dark" />
     <title>Voice Lab · 응답 레이턴시 비교</title>
-    <link rel="stylesheet" href="/static/styles.css?v=20261216-phone" />
+    <link rel="stylesheet" href="/static/styles.css?v=20261229-bargein" />
   </head>
   <body>
     <main class="shell">
@@ -92,6 +92,14 @@
               <label>시나리오<select id="sohri-scenario"><option value="general_conversation">자유 대화</option></select></label>
               <label>음색<select id="sohri-voice"><option value="">기본 음색</option></select></label>
             </div>
+            <div class="sohri-fields">
+              <label>대화 방식<select id="sohri-input" aria-describedby="sohri-input-hint">
+                <option value="barge_in" selected>끼어들기 가능 · Conformer</option>
+                <option value="conformer">번갈아 말하기 · Conformer</option>
+                <option value="epd">번갈아 말하기 · 기존 EPD</option>
+              </select></label>
+            </div>
+            <p id="sohri-input-hint" class="form-hint" role="status"></p>
             <p id="sohri-options-status" class="form-hint" role="status"></p>
             <details>
               <summary>시나리오 설명과 발화 감지 설정</summary>
@@ -168,6 +176,6 @@
       </div></details>
       <footer><span>VOICE LAB <span class="footer-divider">/</span> 직접 측정하는 음성 경험</span><span>음성과 대화는 선택한 엔진의 서비스로 전송됩니다.</span></footer>
     </main>
-    <script type="module" src="/static/app.js?v=20261216-phone"></script>
+    <script type="module" src="/static/app.js?v=20261229-backchannel"></script>
   </body>
 </html>

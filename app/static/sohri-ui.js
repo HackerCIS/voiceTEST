@@ -1,10 +1,17 @@
-import { buildSohriSession } from "./sohri-client.js";
+import { buildSohriSession } from "./sohri-client.js?v=20261229-bargein";
 import { startConformer } from "./conformer.js";
 
 const field = (id) => document.getElementById(`sohri-${id}`);
 const scenario = field("scenario");
 const voice = field("voice");
 const status = field("options-status");
+const input = field("input");
+const inputHint = field("input-hint");
+const INPUT_HINTS = {
+  barge_in: "AI가 말하는 중에 말씀하시면 AI가 멈추고 듣습니다. ‘생성 중’에 시작한 말은 MAGO가 놓칠 수 있어요.",
+  conformer: "AI의 말이 끝난 뒤 말씀해 주세요. 말하는 동안 자막이 나타납니다.",
+  epd: "AI의 말이 끝난 뒤 말씀해 주세요. 자막은 말이 끝난 뒤 나타납니다.",
+};
 const comparison = document.getElementById("conformer-result");
 const text = document.getElementById("conformer-text");
 const state = document.getElementById("conformer-status");
@@ -15,6 +22,20 @@ function describe() {
   field("description").textContent = scenario.selectedOptions[0]?.dataset.description || "";
 }
 scenario.addEventListener("change", describe);
+
+export const readSohriInput = () => input.value;
+
+// Show what session.created confirmed, or the selected option when not in a call.
+export function showSohriInput(applied) {
+  if (!applied) inputHint.textContent = INPUT_HINTS[input.value];
+  else if (applied === input.value) inputHint.textContent = `적용됨 · ${INPUT_HINTS[applied]}`;
+  else {
+    const name = input.querySelector(`[value="${applied}"]`).textContent;
+    inputHint.textContent = `선택한 방식이 적용되지 않아 ‘${name}’로 연결됐습니다. ${INPUT_HINTS[applied]}`;
+  }
+}
+input.addEventListener("change", () => showSohriInput());
+showSohriInput();
 
 export async function loadSohriOptions(requestJson) {
   if (loaded) return;

@@ -3,9 +3,11 @@ import { createLatencyDashboard } from "./latency-ui.js?v=20261215-sohri";
 import { createPhoneSession, normalizePhoneNumber, phoneStatusLabel } from "./phone-client.js?v=20260917-2";
 import { connectLivekitTranscript } from "./livekit-transcript.js?v=20261008-transcript";
 import { decodeBase64, playPcmBytes } from "./v4-client.js?v=20261030-v4pipe";
-import { createSohriSession } from "./sohri-client.js";
-import { createTurnControl, monitorCall } from "./openai-turns.js?v=20261216-speed";
-import { clearConformer, compareConformer, loadSohriOptions, readSohriSettings, showSohriSettings } from "./sohri-ui.js";
+import { createSohriSession } from "./sohri-client.js?v=20261229-bargein";
+import { createTurnControl, monitorCall } from "./openai-turns.js?v=20261229-backchannel";
+import {
+  clearConformer, compareConformer, loadSohriOptions, readSohriInput, readSohriSettings, showSohriInput, showSohriSettings,
+} from "./sohri-ui.js?v=20261229-bargein";
 
 const MODE_INFO = {
   elevenlabs: {
@@ -72,7 +74,7 @@ const MODE_INFO = {
     label: "MAGO Sohri",
     provider: "MAGO · WebRTC",
     fallbackModel: "Sohri Realtime",
-    description: "AI가 말하는 동안에는 음성을 인식하지 않습니다. ‘듣는 중’에 말씀해 주세요. 음성 응답 시간은 전사 수신부터 측정합니다.",
+    description: "MAGO 시나리오로 대화합니다. 끼어들기를 켜면 AI가 말하는 중에도 듣습니다. 음성 응답 시간은 전사 수신부터 측정합니다.",
   },
 };
 
@@ -138,6 +140,7 @@ const elements = {
   livekitChecklist: document.querySelector("#livekit-checklist"),
   livekitHelp: document.querySelector("#livekit-help"),
   sohriSettings: document.querySelector("#sohri-settings"),
+  sohriInput: document.querySelector("#sohri-input"),
   openaiSettings: document.querySelector("#openai-settings"),
   profile: document.querySelector("#openai-profile"),
   quick: document.querySelector("#openai-quick"),
@@ -167,7 +170,7 @@ const metrics = {
 
 const dashboard = createLatencyDashboard({
   modeInfo: MODE_INFO,
-  getModel: modeModel,
+  getModel: measuredModel,
   onChange: updateControls,
 });
 
@@ -419,10 +422,14 @@ function appendMessage(role, message) {
   item.append(label, content);
   elements.transcript.append(item);
   elements.transcript.scrollTop = elements.transcript.scrollHeight;
+  return item;
 }
 
 function resetSessionUi(reason = "연결 종료") {
-  if (selectedMode === "sohri") showSohriSettings(null);
+  if (selectedMode === "sohri") {
+    showSohriSettings(null);
+    showSohriInput();
+  }
   activeSession = null;
   currentRunId = null;
   isConnecting = false;
@@ -454,6 +461,19 @@ function handleUnexpectedDisconnect(runId, reason = "연결 종료") {
 
 function modeModel(mode) {
   return healthData?.modes?.[mode]?.model || MODE_INFO[mode].fallbackModel;
+}
+
+// Records and comparison cards share this name, so settings are never averaged together.
+function measuredModel(mode) {
+  const model = modeModel(mode);
+  if (mode === "openai_realtime") {
+    const quick = elements.profile.value.startsWith("adaptive") && elements.quick.checked;
+    return `${model} · ${elements.profile.selectedOptions[0].textContent}${quick ? " · 빠른 중단" : ""}`;
+  }
+  if (mode === "sohri") {
+    return model + { epd: "", conformer: " · Conformer", barge_in: " · Conformer 끼어들기" }[readSohriInput()];
+  }
+  return model;
 }
 
 function selectMode(mode) {
@@ -662,6 +682,9 @@ function requestInitialRealtimeGreeting(dataChannel) {
 
 elements.profile.addEventListener("change", updateControls);
 elements.quick.addEventListener("change", updateControls);
+[elements.profile, elements.quick, elements.sohriInput].forEach((input) => {
+  input.addEventListener("change", () => dashboard.refresh());
+});
 
 async function startOpenAIRealtimeSession(runId) {
   if (!navigator.mediaDevices?.getUserMedia) {
@@ -708,14 +731,27 @@ async function startOpenAIRealtimeSession(runId) {
   const assistantDrafts = new Map();
   const deliveredAssistantItems = new Set();
   let audio;
+  const finishPlayback = (responseId) => {
+    if (activeAudioResponseId && activeAudioResponseId !== responseId) return;
+    activeAudioResponseId = null;
+    isAssistantSpeaking = false;
+    elements.modeBadge.textContent = "듣는 중";
+    if (initialGreetingRequested && !initialGreetingCompleted) {
+      initialGreetingCompleted = true;
+      microphoneTrack.enabled = !isMuted;
+    }
+    updateControls();
+  };
   const control = profile.startsWith("adaptive") ? createTurnControl({
+    onEnded: finishPlayback,
     quick,
-    silence: muted => audio.silence(muted),
+    output: (gain, lagMs) => audio.output(gain, lagMs),
     eagerness: ({ adaptive_low: "low", adaptive_high: "high" })[profile] ?? "auto",
     send: event => sendRealtimeEvent(dataChannel, event),
     decision: action => {
       window.dispatchEvent(new CustomEvent("voice-turn", { detail: action }));
       if (action === "wait") elements.modeBadge.textContent = "이어 말하기 대기";
+      if (action === "pause") elements.modeBadge.textContent = "잠시 멈추고 듣는 중";
     },
     begin: (key, at) => noteUserTurn("voice", "openai.input_audio_buffer.speech_stopped", { key, at }),
     onIgnore: speaking => {
@@ -801,16 +837,7 @@ async function startOpenAIRealtimeSession(runId) {
       noteAssistantStarted("openai.output_audio_buffer.started", event.response_id);
     }
     if (event.type === "output_audio_buffer.stopped" || event.type === "output_audio_buffer.cleared") {
-      if (!activeAudioResponseId || activeAudioResponseId === event.response_id) {
-        activeAudioResponseId = null;
-        isAssistantSpeaking = false;
-        elements.modeBadge.textContent = "듣는 중";
-        if (initialGreetingRequested && !initialGreetingCompleted) {
-          initialGreetingCompleted = true;
-          microphoneTrack.enabled = !isMuted;
-        }
-        updateControls();
-      }
+      if (!control?.trailing) finishPlayback(event.response_id);
     }
     if (
       event.type === "response.output_audio_transcript.delta" ||
@@ -1360,8 +1387,23 @@ async function startSohriSession(runId) {
   const settings = readSohriSettings();
   elements.sohriCancel.disabled = true;
   let answers = 0;
+  let answer;
+  const lines = new Map();
+  // Partials and the final transcript of one utterance share a line.
+  function showUserLine(text, key, partial) {
+    const line = lines.get(key);
+    if (line?.isConnected) {
+      line.querySelector("p").textContent = text.trim();
+      elements.transcript.scrollTop = elements.transcript.scrollHeight;
+    } else {
+      lines.set(key, appendMessage("user", text));
+    }
+    lines.get(key).classList.toggle("partial", partial);
+    lines.get(key).setAttribute("aria-busy", String(partial));
+  }
   const session = createSohriSession(settings, {
     onMic: compareConformer,
+    onInput: showSohriInput,
     onSession(data) {
       if (data?.id) elements.sessionId.textContent = data.id;
       if (data?.sohri) showSohriSettings(data.sohri);
@@ -1372,15 +1414,22 @@ async function startSohriSession(runId) {
       elements.sohriCancel.disabled = !cancellable;
       updateControls();
     },
+    onPartial(text, key) {
+      showUserLine(text, key, true);
+    },
     onTranscript(text, key) {
       if (noteUserTurn("transcript", "sohri.input_audio_transcription.completed", { key })) {
-        appendMessage("user", text);
+        showUserLine(text, key, false);
       }
     },
     onCaption(text, turn) {
       answers = turn ?? answers + 1;
       elements.tokenMetric.textContent = String(answers);
-      appendMessage("agent", text);
+      answer = appendMessage("agent", text);
+    },
+    onInterrupted() {
+      // The caption holds the whole answer, but only part of it was heard.
+      if (answer) answer.querySelector(".message-role").textContent += " · 말하는 중 멈춤";
     },
     onAudio(id, greeting) {
       dashboard.tracker.bindResponse(id, { greeting });
@@ -1393,7 +1442,7 @@ async function startSohriSession(runId) {
     onEnd(reason) {
       handleUnexpectedDisconnect(runId, reason);
     },
-  });
+  }, readSohriInput());
   // Make Stop effective while mic permission, ICE or the SDP request is pending.
   activeSession = session;
   await session.connect();
@@ -1427,9 +1476,7 @@ async function startSelectedMode() {
   isConnecting = true;
   showError("");
   beginMetrics();
-  const quick = elements.profile.value.startsWith("adaptive") && elements.quick.checked;
-  const profileLabel = selectedMode === "openai_realtime" ? " · " + elements.profile.selectedOptions[0].textContent + (quick ? " · 빠른 중단" : "") : "";
-  dashboard.beginSession({ mode: selectedMode, model: modeModel(selectedMode) + profileLabel, sessionId: runId });
+  dashboard.beginSession({ mode: selectedMode, model: measuredModel(selectedMode), sessionId: runId });
   setStatus("연결 준비 중…", "connecting");
   elements.modeBadge.textContent = "CONNECTING";
   updateControls();

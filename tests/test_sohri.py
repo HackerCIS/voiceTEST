@@ -61,6 +61,34 @@ def test_sdp_proxy_forwards_raw_bytes_and_keeps_key_server_side(monkeypatch):
     assert "x-secret" not in response.headers
 
 
+@pytest.mark.parametrize("query", [
+    "speechInput=conformer&bargeInEnabled=true", "speechInput=conformer",
+    "speechInput=conformer&bargeInEnabled=false", "speechInput=epd&bargeInEnabled=false",
+])
+def test_connect_forwards_documented_input_options(monkeypatch, query):
+    monkeypatch.setenv("SOHRI_API_KEY", "private-credential")
+    urls = []
+
+    def handler(request):
+        urls.append(str(request.url))
+        return httpx.Response(201, content=ANSWER, headers=SDP)
+
+    with mock_sohri(handler) as client:
+        assert client.post(f"/api/sohri/connect?{query}", headers=SDP, content=OFFER).status_code == 201
+    assert urls == [f"https://webrtc.magosohri.com/v1/realtime/calls?{query}"]
+
+
+@pytest.mark.parametrize("query", [
+    "bargeInEnabled=true", "speechInput=epd&bargeInEnabled=true", "speechInput=other",
+    "speechInput=conformer&bargeInEnabled=1", "speechInput=conformer&debug=true",
+    "speechInput=epd&speechInput=conformer",
+])
+def test_connect_rejects_unsupported_input_options(monkeypatch, query):
+    monkeypatch.setenv("SOHRI_API_KEY", "private-credential")
+    with mock_sohri(lambda _: pytest.fail("unexpected upstream call")) as client:
+        assert client.post(f"/api/sohri/connect?{query}", headers=SDP, content=OFFER).status_code == 400
+
+
 def test_options_return_only_the_korean_display_and_session_fields(monkeypatch):
     monkeypatch.setenv("SOHRI_API_KEY", "private-credential")
     scenario = {"slug": "general_conversation", "name": "자유 대화", "description": "말벗"}
